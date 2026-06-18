@@ -200,56 +200,40 @@
       </svg>
       TwitchShield Firefox Workspace
     </h1>
-    <div class="subtitle">Firefox protective settings panel and on-device diagnostic logs</div>
+    <div class="subtitle">Firefox passive observation settings and on-device diagnostic logs</div>
 
     <div class="grid">
       <div>
         <div class="card">
-          <h2 class="card-title">Stream Protection & Engine Tuning</h2>
+          <h2 class="card-title">Observation Settings</h2>
           
           <div class="setting-row">
             <div class="setting-info">
               <span class="setting-label">TwitchShield Status</span>
-              <span class="setting-desc">Enable or pause the overall ad-blocking and intercept routines</span>
+              <span class="setting-desc">Enable or pause passive page and player observation</span>
             </div>
             <button id="btn-status-toggle" class="btn">Active</button>
           </div>
 
           <div class="setting-row">
             <div class="setting-info">
-              <span class="setting-label">Mute Audio on Ads</span>
-              <span class="setting-desc">Automatically drops tab audio during active commercials</span>
+              <span class="setting-label">Local Diagnostic Mode</span>
+              <span class="setting-desc">Store approved local event fields on this device; disabled by default</span>
             </div>
-            <button id="btn-mute-toggle" class="btn btn-secondary">Enabled</button>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <span class="setting-label">Auto-Recovery Engine</span>
-              <span class="setting-desc">Automatically reloads individual stream threads if the player crashes with error 3000 during ad checks</span>
-            </div>
-            <button id="btn-recover-toggle" class="btn btn-secondary">Enabled</button>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <span class="setting-label">Reduce Quality During Ads</span>
-              <span class="setting-desc">Drops player quality stream down to 360p inside the manifest to limit network congestion during mid-rolls</span>
-            </div>
-            <button id="btn-quality-toggle" class="btn btn-secondary">Disabled</button>
+            <button id="btn-diagnostics-toggle" class="btn btn-secondary">Disabled</button>
           </div>
         </div>
 
         <div class="card">
           <h2 class="card-title">Anonymized Technical Diagnostics Exporter</h2>
           <p style="font-size: 13px; color: var(--text-muted); margin-top: 0;">
-            Export technical event logs to help troubleshoot. TwitchShield exports only on-device timestamps, channel domains, block triggers, and recovery steps.
+            Export approved local observation events. No cookies, tokens, headers, full URLs, account data, chat, HTML snapshots, or network payloads are stored.
           </p>
           <textarea id="diag-export-area" readonly class="logs-box">Initializing local database logs...</textarea>
           <div style="display: flex; gap: 12px; margin-top: 12px;">
             <button id="btn-refresh-logs" class="btn btn-secondary">Refresh Event Logs</button>
             <button id="btn-download-logs" class="btn">Download Diagnostic JSON</button>
-            <button id="btn-clear-logs" class="btn btn-danger">Clear Local Storage Cache</button>
+            <button id="btn-clear-logs" class="btn btn-danger">Clear Diagnostics</button>
           </div>
         </div>
       </div>

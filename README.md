@@ -1,8 +1,8 @@
 # TwitchShield
 
-TwitchShield is a local-first Chromium and Firefox browser extension that applies configurable request-blocking rules and player recovery behavior on Twitch pages. It has no backend, analytics, telemetry upload, or remote executable code.
+TwitchShield is a local-first Chromium and Firefox browser extension for passive Twitch page and player observation. Its diagnostic mode is optional, disabled by default, and stores only approved event fields on the device. It has no backend, analytics, telemetry upload, or remote executable code.
 
-Twitch ad-block effectiveness has **not been verified with real Twitch playback**. The current automated coverage verifies unit simulations, package integrity, Firefox manifest validation, and Chromium popup/options loading.
+Twitch ad-block effectiveness is **not verified** and this observation build performs no blocking. Automated coverage verifies diagnostic privacy rules, package integrity, Firefox manifest validation, Chromium popup/options loading, and opt-in local event recording.
 
 ## Requirements
 
@@ -45,15 +45,17 @@ Archives are written to `artifacts/`. Each archive contains `manifest.json` at i
 ```powershell
 npm test
 npm run test:smoke:chromium
+npm run test:live:chromium
 npm run test:firefox:lint
 ```
 
-- `test:unit`: local player-state simulations only; no browser or Twitch traffic.
+- `test:unit`: local diagnostic storage and privacy-policy checks.
 - `test:integrity`: builds both targets and verifies every manifest-referenced local asset.
 - `test:smoke:chromium`: loads the unpacked Chromium extension and opens its popup and options pages.
+- `test:live:chromium`: opens public Twitch live, VOD, and clip pages without login and reports passive observation evidence only.
 - `test:firefox:lint`: validates the generated Firefox extension with Mozilla `web-ext`.
 
-No automated test currently verifies live Twitch playback or ad blocking.
+No test verifies ad blocking, recovery, or the appearance of a real Twitch ad.
 
 ## Permissions
 

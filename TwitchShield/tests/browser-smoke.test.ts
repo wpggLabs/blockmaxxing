@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 
-test("Chromium loads the unpacked extension and opens popup/options", async () => {
+test("Chromium loads the extension and records only opt-in controlled player events", async () => {
   const build = spawnSync(process.execPath, ["scripts/build-extensions.mjs", "chromium"], {
     cwd: resolve("."),
     encoding: "utf8"
@@ -33,6 +33,57 @@ test("Chromium loads the unpacked extension and opens popup/options", async () =
     await options.goto(`chrome-extension://${extensionId}/options.html`);
     await expect(options).toHaveTitle(/TwitchShield/i);
     await expect(options.locator("body")).toContainText("TwitchShield");
+
+    const initial = await options.evaluate(async () => await chrome.storage.local.get(["settings", "diagnostics"]) as {
+      settings?: { diagnosticMode?: boolean };
+      diagnostics?: Array<{ eventType: string }>;
+    });
+    expect(initial.settings?.diagnosticMode ?? false).toBe(false);
+    expect(initial.diagnostics ?? []).toEqual([]);
+
+    await options.locator("#btn-diagnostics-toggle").click();
+    await expect(options.locator("#btn-diagnostics-toggle")).toHaveText("Enabled");
+
+    await context.route("https://www.twitch.tv/**", async (route) => {
+      await route.fulfill({
+        contentType: "text/html",
+        body: "<!doctype html><title>Controlled Player Fixture</title><main id='player'></main>"
+      });
+    });
+    const fixture = await context.newPage();
+    await fixture.goto("https://www.twitch.tv/controlled_channel");
+    await fixture.locator("#player").evaluate((player) => {
+      const video = document.createElement("video");
+      player.appendChild(video);
+    });
+
+    await expect.poll(async () => {
+      const result = await options.evaluate(async () => await chrome.storage.local.get("diagnostics") as {
+        diagnostics?: Array<{ eventType: string }>;
+      });
+      return result.diagnostics?.map((event: { eventType: string }) => event.eventType) ?? [];
+    }).toContain("player_found");
+    await fixture.locator("video").evaluate((video) => video.dispatchEvent(new Event("playing")));
+    await expect.poll(async () => {
+      const result = await options.evaluate(async () => await chrome.storage.local.get("diagnostics") as {
+        diagnostics?: Array<{ eventType: string }>;
+      });
+      return result.diagnostics?.map((event: { eventType: string }) => event.eventType) ?? [];
+    }).toContain("video_playing");
+    const enabledLogs = await options.evaluate(async () => await chrome.storage.local.get("diagnostics") as {
+      diagnostics: Array<{ eventType: string }>;
+    });
+    expect(enabledLogs.diagnostics.some((event: { eventType: string }) => event.eventType === "video_playing")).toBe(true);
+
+    await options.locator("#btn-diagnostics-toggle").click();
+    await expect(options.locator("#btn-diagnostics-toggle")).toHaveText("Disabled");
+    const countBefore = enabledLogs.diagnostics.length;
+    await fixture.locator("video").evaluate((video) => video.dispatchEvent(new Event("pause")));
+    await fixture.waitForTimeout(250);
+    const disabledLogs = await options.evaluate(async () => await chrome.storage.local.get("diagnostics") as {
+      diagnostics: Array<{ eventType: string }>;
+    });
+    expect(disabledLogs.diagnostics.length).toBe(countBefore);
   } finally {
     await context.close();
     await rm(profile, { force: true, recursive: true });

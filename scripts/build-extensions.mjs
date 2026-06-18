@@ -21,6 +21,7 @@ export async function buildExtension(target) {
       format: "iife",
       platform: "browser",
       target: target === "firefox" ? "firefox100" : "chrome109",
+      define: { __BROWSER_TARGET__: JSON.stringify(target) },
       legalComments: "none"
     });
   }

@@ -138,7 +138,7 @@ async function loadLogs() {
   }
 
   logCountLabel.textContent = `${diagnostics.length} recorded`;
-  logStream.innerHTML = "";
+  logStream.replaceChildren();
 
   diagnostics.forEach((lg) => {
     const item = document.createElement("div");
@@ -149,11 +149,15 @@ async function loadLogs() {
 
     const shortTime = new Date(lg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
-    item.innerHTML = `
-      <span class="log-time">[${shortTime}] [${lg.channel}]</span>
-      <span>${lg.details}</span>
-      <span class="log-badge ${labelBadge}">${lg.eventType.replace("_", " ")}</span>
-    `;
+    const time = document.createElement("span");
+    time.className = "log-time";
+    time.textContent = `[${shortTime}] [${lg.channel}]`;
+    const details = document.createElement("span");
+    details.textContent = lg.details;
+    const badge = document.createElement("span");
+    badge.className = `log-badge ${labelBadge}`;
+    badge.textContent = lg.eventType.replace("_", " ");
+    item.append(time, details, badge);
     logStream.appendChild(item);
   });
 }

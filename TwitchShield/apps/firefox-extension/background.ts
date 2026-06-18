@@ -56,7 +56,7 @@ async function updateFirefoxRules() {
     const activeRules: chrome.declarativeNetRequest.Rule[] = rules.map((r) => ({
       id: r.id,
       priority: r.priority,
-      action: { type: chrome.declarativeNetRequest.RuleActionType.BLOCK },
+      action: { type: "block" as chrome.declarativeNetRequest.RuleActionType },
       condition: {
         urlFilter: r.urlFilter,
         resourceTypes: r.resourceTypes as any

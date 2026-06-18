@@ -5,6 +5,7 @@
   "description": "High-security local stream ad-blocker and playback-recovery tool with zero telemetry and local diagnostic boards.",
   "permissions": [
     "declarativeNetRequest",
+    "activeTab",
     "storage"
   ],
   "host_permissions": [

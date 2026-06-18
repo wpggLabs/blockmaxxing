@@ -5,6 +5,7 @@
   "description": "Firefox WebExtension for Twitch stream protection and local playback error recovery. Complete privacy guaranteed.",
   "permissions": [
     "declarativeNetRequest",
+    "activeTab",
     "storage"
   ],
   "host_permissions": [
@@ -42,7 +43,10 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "twitchshield@local.extension",
-      "strict_min_version": "100.0"
+      "strict_min_version": "113.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
     }
   }
 }

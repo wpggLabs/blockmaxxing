@@ -1,5 +1,5 @@
 import { TwitchShieldStorage } from "../../packages/core/src/storage.js";
-import { DEFAULT_SETTINGS, ProtectionMode, ExtensionSettings } from "../../packages/core/src/types.js";
+import { DEFAULT_SETTINGS, ExtensionSettings } from "../../packages/core/src/types.js";
 
 /**
  * TwitchShield - Popup Scripts
@@ -30,18 +30,6 @@ async function initPopup() {
 
   // Install basic listeners
   powerBtn.addEventListener("click", togglePower);
-  toggleRecovery.addEventListener("change", (e) => {
-    settings.autoRecoveryEnabled = (e.target as HTMLInputElement).checked;
-    saveAndNotify();
-  });
-  toggleMute.addEventListener("change", (e) => {
-    settings.muteDuringAds = (e.target as HTMLInputElement).checked;
-    saveAndNotify();
-  });
-
-  modeCompat.addEventListener("click", () => selectMode(ProtectionMode.COMPATIBILITY));
-  modeBalanced.addEventListener("click", () => selectMode(ProtectionMode.BALANCED));
-  modeAggro.addEventListener("click", () => selectMode(ProtectionMode.AGGRESSIVE));
 
   btnWhitelist.addEventListener("click", executeWhitelistAction);
   btnOptions.addEventListener("click", () => {
@@ -57,32 +45,24 @@ function updateUIState() {
   // Power Toggle
   if (settings.enabled) {
     powerBtn.classList.add("active");
-    statusLabel.textContent = "Active Shield";
+    statusLabel.textContent = "Observation Active";
     statusLabel.style.color = "var(--accent-green)";
   } else {
     powerBtn.classList.remove("active");
-    statusLabel.textContent = "Shield Paused";
+    statusLabel.textContent = "Observation Paused";
     statusLabel.style.color = "var(--text-muted)";
   }
 
   // Checkboxes
-  toggleRecovery.checked = settings.autoRecoveryEnabled;
-  toggleMute.checked = settings.muteDuringAds;
+  toggleRecovery.checked = false;
+  toggleMute.checked = false;
 
   // Pills
   modeCompat.classList.remove("active");
   modeBalanced.classList.remove("active");
   modeAggro.classList.remove("active");
 
-  if (settings.mode === ProtectionMode.COMPATIBILITY) modeCompat.classList.add("active");
-  else if (settings.mode === ProtectionMode.BALANCED) modeBalanced.classList.add("active");
-  else if (settings.mode === ProtectionMode.AGGRESSIVE) modeAggro.classList.add("active");
-}
-
-async function selectMode(mode: ProtectionMode) {
-  settings.mode = mode;
-  updateUIState();
-  await saveAndNotify();
+  modeBalanced.classList.add("active");
 }
 
 async function togglePower() {
@@ -131,7 +111,7 @@ async function executeWhitelistAction() {
       alert(`Removed ${channelName} from Whitelist.`);
     } else {
       settings.whitelist.push(channelName);
-      alert(`Whitelisted ${channelName}. TwitchShield will skip ad-blocking on this channel.`);
+      alert(`Excluded ${channelName}. TwitchShield will skip observation on this channel.`);
     }
 
     await saveAndNotify();
@@ -152,8 +132,8 @@ async function loadLogs() {
     const item = document.createElement("div");
     item.className = "log-item";
 
-    const labelBadge = lg.eventType === "ad_detected" ? "badge-ad" :
-                      lg.eventType === "success" ? "badge-success" : "badge-recovery";
+    const labelBadge = lg.eventType === "ad_ui_signal_detected" ? "badge-ad" :
+                      lg.eventType === "video_playing" ? "badge-success" : "badge-recovery";
 
     const shortTime = new Date(lg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
@@ -161,7 +141,7 @@ async function loadLogs() {
     time.className = "log-time";
     time.textContent = `[${shortTime}] [${lg.channel}]`;
     const details = document.createElement("span");
-    details.textContent = lg.details;
+    details.textContent = lg.status;
     const badge = document.createElement("span");
     badge.className = `log-badge ${labelBadge}`;
     badge.textContent = lg.eventType.replace("_", " ");

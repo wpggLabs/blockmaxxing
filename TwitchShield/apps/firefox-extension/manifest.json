@@ -1,10 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "TwitchShield: Ad Blocker & Stream Recovery",
+  "name": "TwitchShield: Local Stream Observation",
   "version": "1.0.0",
-  "description": "Firefox WebExtension for Twitch stream protection and local playback error recovery. Complete privacy guaranteed.",
+  "description": "Local, opt-in observation of Twitch page and player state with private on-device diagnostics.",
   "permissions": [
-    "declarativeNetRequest",
     "activeTab",
     "storage"
   ],

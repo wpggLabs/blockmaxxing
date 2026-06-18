@@ -13,9 +13,10 @@
     "pack:chromium": "node scripts/package-extension.mjs chromium",
     "pack:firefox": "node scripts/package-extension.mjs firefox",
     "test": "npm run test:unit && npm run test:integrity",
-    "test:unit": "tsx --test TwitchShield/tests/simulation.test.ts",
+    "test:unit": "tsx --test TwitchShield/tests/diagnostics.test.ts",
     "test:integrity": "node --test TwitchShield/tests/build-integrity.test.mjs",
     "test:smoke:chromium": "playwright test TwitchShield/tests/browser-smoke.test.ts",
+    "test:live:chromium": "node scripts/live-observation-chromium.mjs",
     "test:firefox:lint": "web-ext lint --source-dir build/firefox"
   },
   "devDependencies": {

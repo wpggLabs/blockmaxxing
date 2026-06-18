@@ -299,14 +299,14 @@
         <path d="M18.36 6.64a9 9 0 1 1-12.73 0M12 2v10"/>
       </svg>
     </button>
-    <div id="status-label" class="status-text">Active Shield</div>
-    <div class="status-desc">Protecting playback against ad markers</div>
+    <div id="status-label" class="status-text">Observation Active</div>
+    <div class="status-desc">Passively observing page and player state</div>
   </div>
 
   <div class="option-row">
     <div class="option-info">
-      <span class="option-label">Protection Mode</span>
-      <span class="option-sub">DNR ad block aggression levels</span>
+      <span class="option-label">Observation Scope</span>
+      <span class="option-sub">No blocking or recovery actions are active</span>
     </div>
     <div class="mode-pills">
       <button class="mode-pill" id="mode-compat">Comp</button>
@@ -317,22 +317,22 @@
 
   <div class="option-row">
     <div class="option-info">
-      <span class="option-label">Auto-Recovery Engine</span>
-      <span class="option-sub">Bypass black-screens and stalls</span>
+      <span class="option-label">Recovery Actions</span>
+      <span class="option-sub">Inactive during observation phase</span>
     </div>
     <label class="switch">
-      <input type="checkbox" id="toggle-recovery" checked>
+      <input type="checkbox" id="toggle-recovery" disabled>
       <span class="slider"></span>
     </label>
   </div>
 
   <div class="option-row">
     <div class="option-info">
-      <span class="option-label">Mute Stream Adverts</span>
-      <span class="option-sub">Zero commercial audio leaks</span>
+      <span class="option-label">Player Mutation</span>
+      <span class="option-sub">Inactive during observation phase</span>
     </div>
     <label class="switch">
-      <input type="checkbox" id="toggle-mute" checked>
+      <input type="checkbox" id="toggle-mute" disabled>
       <span class="slider"></span>
     </label>
   </div>

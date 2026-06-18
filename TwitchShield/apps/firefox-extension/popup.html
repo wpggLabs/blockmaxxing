@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    :root {
+      --bg-base: #0f1115;
+      --bg-card: #151922;
+      --border-color: #212836;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --accent-green: #10b981;
+      --accent-red: #ef4444;
+      --primary: #6366f1;
+      --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      width: 320px;
+      margin: 0;
+      padding: 12px;
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: var(--font-family);
+      font-size: 14px;
+      box-sizing: border-box;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 8px;
+    }
+
+    .logo-section {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .logo-icon {
+      color: var(--accent-green);
+      animation: heartbeat 2.5s infinite ease-in-out;
+    }
+
+    .logo-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+
+    .version {
+      font-size: 10px;
+      color: var(--text-muted);
+      background-color: var(--bg-card);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border-color);
+    }
+
+    .switch-panel {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .power-btn {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: 2px solid var(--border-color);
+      background-color: var(--bg-base);
+      color: var(--text-muted);
+      font-size: 24px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 8px;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      outline: none;
+    }
+
+    .power-btn.active {
+      color: var(--accent-green);
+      border-color: var(--accent-green);
+      box-shadow: 0 0 20px rgba(16, 185, 129, 0.15);
+    }
+
+    .status-text {
+      font-size: 15px;
+      font-weight: 600;
+      margin-top: 4px;
+    }
+
+    .status-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .option-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 4px;
+      border-bottom: 1px solid rgba(33, 40, 54, 0.5);
+    }
+
+    .option-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .option-label {
+      font-weight: 500;
+      font-size: 12px;
+    }
+
+    .option-sub {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .mode-pills {
+      display: flex;
+      gap: 4px;
+      background-color: var(--bg-base);
+      padding: 2px;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+    }
+
+    .mode-pill {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 4px 0;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .mode-pill.active {
+      background-color: var(--primary);
+      color: white;
+    }
+
+    .diagnostic-panel {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 10px;
+      margin-top: 12px;
+    }
+
+    .panel-header {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .log-list {
+      max-height: 100px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10px;
+      padding-right: 4px;
+    }
+
+    .log-item {
+      padding: 4px 0;
+      border-bottom: 1px solid rgba(33, 40, 54, 0.3);
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .log-time {
+      color: var(--text-muted);
+    }
+
+    .log-badge {
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-weight: 700;
+      font-size: 8px;
+    }
+
+    .badge-ad { background-color: rgba(239, 68, 68, 0.15); color: var(--accent-red); }
+    .badge-recovery { background-color: rgba(99, 102, 241, 0.15); color: var(--primary); }
+    .badge-success { background-color: rgba(16, 185, 129, 0.15); color: var(--accent-green); }
+
+    .nav-links {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 11px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      transition: color 0.2s;
+    }
+
+    .nav-btn:hover {
+      color: var(--text-main);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 28px;
+      height: 16px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: var(--border-color);
+      transition: .3s;
+      border-radius: 16px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 12px;
+      width: 12px;
+      left: 2px;
+      bottom: 2px;
+      background-color: white;
+      transition: .3s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: var(--accent-green);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(12px);
+    }
+
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(16, 185, 129, 0)); }
+      50% { transform: scale(1.05); filter: drop-shadow(0 0 6px rgba(16, 185, 129, 0.3)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="logo-section">
+      <svg class="logo-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      </svg>
+      <span class="logo-title">TwitchShield</span>
+    </div>
+    <span class="version">v1.0.0</span>
+  </div>
+
+  <div class="switch-panel">
+    <button id="power-button" class="power-btn">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18.36 6.64a9 9 0 1 1-12.73 0M12 2v10"/>
+      </svg>
+    </button>
+    <div id="status-label" class="status-text">Active Shield</div>
+    <div class="status-desc">Protecting playback against ad markers</div>
+  </div>
+
+  <div class="option-row">
+    <div class="option-info">
+      <span class="option-label">Protection Mode</span>
+      <span class="option-sub">DNR ad block aggression levels</span>
+    </div>
+    <div class="mode-pills">
+      <button class="mode-pill" id="mode-compat">Comp</button>
+      <button class="mode-pill" id="mode-balanced">Bal</button>
+      <button class="mode-pill" id="mode-aggro">Aggro</button>
+    </div>
+  </div>
+
+  <div class="option-row">
+    <div class="option-info">
+      <span class="option-label">Auto-Recovery Engine</span>
+      <span class="option-sub">Bypass black-screens and stalls</span>
+    </div>
+    <label class="switch">
+      <input type="checkbox" id="toggle-recovery" checked>
+      <span class="slider"></span>
+    </label>
+  </div>
+
+  <div class="option-row">
+    <div class="option-info">
+      <span class="option-label">Mute Stream Adverts</span>
+      <span class="option-sub">Zero commercial audio leaks</span>
+    </div>
+    <label class="switch">
+      <input type="checkbox" id="toggle-mute" checked>
+      <span class="slider"></span>
+    </label>
+  </div>
+
+  <div class="diagnostic-panel">
+    <div class="panel-header">
+      <span>On-Device Logs</span>
+      <span id="log-count">0 recorded</span>
+    </div>
+    <div id="log-stream" class="log-list">
+      <div style="color: var(--text-muted); text-align: center; margin-top: 20px;">No events logged in this session</div>
+    </div>
+  </div>
+
+  <div class="nav-links">
+    <button id="btn-whitelist" class="nav-btn">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+        <circle cx="9" cy="7" r="4"/>
+        <line x1="23" y1="11" x2="17" y2="11"/>
+      </svg>
+      Whitelist Channel
+    </button>
+    <button id="btn-options" class="nav-btn">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+      Dashboard
+    </button>
+  </div>
+
+  <script src="popup.js" type="module"></script>
+</body>
+</html>

@@ -54,3 +54,7 @@ npm run test:firefox:lint
 - `test:firefox:lint`: validates the generated Firefox extension with Mozilla `web-ext`.
 
 No automated test currently verifies live Twitch playback or ad blocking.
+
+## Permissions
+
+- `activeTab`: used only when the popup's whitelist action reads the active tab URL to identify the current Twitch channel. It does not provide persistent browsing access.

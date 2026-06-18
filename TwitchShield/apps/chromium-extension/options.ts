@@ -100,19 +100,25 @@ async function saveAndPublish() {
 }
 
 function renderWhitelist() {
+  whitelistBox.replaceChildren();
   if (settings.whitelist.length === 0) {
-    whitelistBox.innerHTML = `<div style="text-align: center; color: var(--text-muted); padding: 20px;">No whitelisted channels defined</div>`;
+    const empty = document.createElement("div");
+    empty.style.cssText = "text-align: center; color: var(--text-muted); padding: 20px;";
+    empty.textContent = "No whitelisted channels defined";
+    whitelistBox.appendChild(empty);
     return;
   }
 
-  whitelistBox.innerHTML = "";
   settings.whitelist.forEach((channel) => {
     const row = document.createElement("div");
     row.className = "list-item";
-    row.innerHTML = `
-      <span>${channel}</span>
-      <button class="remove-btn" data-channel="${channel}">Remove</button>
-    `;
+    const label = document.createElement("span");
+    label.textContent = channel;
+    const button = document.createElement("button");
+    button.className = "remove-btn";
+    button.dataset.channel = channel;
+    button.textContent = "Remove";
+    row.append(label, button);
     whitelistBox.appendChild(row);
   });
 

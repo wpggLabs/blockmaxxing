@@ -1,6 +1,0 @@
-{
-  "name": "TwitchShield Workspace",
-  "description": "Cross-browser Twitch ad-blocking extension packaging control studio, on-device simulation sandbox, and developer resources board.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

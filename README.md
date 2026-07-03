@@ -101,21 +101,39 @@ npm run test:firefox:lint     # validate the Firefox build with web-ext
 
 CI runs the full suite on every push and pull request.
 
-## Keeping it working
+## Staying current & releasing (automated)
 
-When Twitch changes its ad delivery, refresh the vendored engine from upstream:
+Twitch breaks ad blockers regularly, so updates are automated:
+
+1. **Weekly**, the [Update ad-block engine](.github/workflows/update-engine.yml) workflow
+   refreshes the vendored engine from upstream, bumps the patch version, runs the full
+   suite, and — if anything changed — **opens a PR**.
+2. You **review and merge** that PR.
+3. On merge, the [Release](.github/workflows/release.yml) workflow sees the new version,
+   builds and validates, and **publishes a GitHub release** with
+   `blockmaxxing-chromium.zip` and `blockmaxxing-firefox.zip` attached.
+4. You **download those two zips** from the release and upload them to the Chrome Web
+   Store and Firefox AMO (see [docs/SUBMISSION.md](docs/SUBMISSION.md)).
+
+To ship a manual update, bump and push:
 
 ```bash
-curl -sL https://github.com/pixeltris/TwitchAdSolutions/raw/master/video-swap-new/video-swap-new.user.js \
-  -o TwitchShield/apps/chromium-extension/vendor/twitch-adblock-engine.js
-# re-apply the small header/hook (see the file banner), copy to the firefox app, rebuild
+node scripts/bump-version.mjs patch   # or an explicit x.y.z
+git commit -am "release: vX.Y.Z" && git push   # Release workflow does the rest
 ```
 
-To verify against a live channel:
+Refresh the engine locally any time with `npm run update:engine`, and verify against a
+live channel with `RUN_LIVE=1 TWITCH_CHANNEL=<channel> npm run test:live:adblock`.
 
-```bash
-RUN_LIVE=1 TWITCH_CHANNEL=<channel> npm run test:live:adblock
-```
+## Proxy fallback (experimental, opt-in)
+
+If the built-in client-side engine is ever temporarily broken, the dashboard has an
+**experimental** proxy option: point it at your own
+[luminous-ttv](https://github.com/AlyoshaVasilieva/luminous-ttv)-compatible proxy and the
+playlist request is routed through it instead. It is **off by default**, sends only the
+channel name to the proxy you configure, may be blocked by Twitch's page CSP, and falls
+back to the normal request on error. Recommended only for advanced users who run a proxy —
+the default engine needs no setup.
 
 ## Limitations
 
@@ -127,7 +145,7 @@ RUN_LIVE=1 TWITCH_CHANNEL=<channel> npm run test:live:adblock
 
 - No cookies, tokens, headers, full URLs, account data, chat, or page snapshots are ever stored.
 - The on-device activity log is **local-only**, capped, clearable, and never leaves your device — the extension has no backend or telemetry.
-- Network requests go only to Twitch's own APIs (`gql.twitch.tv`, `usher.ttvnw.net`).
+- Network requests go only to Twitch's own APIs (`gql.twitch.tv`, `usher.ttvnw.net`) — except the opt-in proxy fallback, which (when you enable it) sends the channel name to the proxy URL you configure.
 - Host permissions are limited to `*://*.twitch.tv/*`.
 
 ## License

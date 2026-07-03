@@ -23,8 +23,12 @@ function injectAdBlockEngine(): void {
   if (engineInjected) return;
   engineInjected = true;
   try {
+    const useProxy = settings.proxyEnabled && /^https?:\/\//i.test(settings.proxyUrl);
+    const src = useProxy
+      ? `${chrome.runtime.getURL("proxy-engine.js")}?proxy=${encodeURIComponent(settings.proxyUrl)}`
+      : chrome.runtime.getURL("vendor/twitch-adblock-engine.js");
     const script = document.createElement("script");
-    script.src = chrome.runtime.getURL("vendor/twitch-adblock-engine.js");
+    script.src = src;
     script.type = "text/javascript";
     script.dataset.twitchshield = "engine";
     (document.head || document.documentElement).appendChild(script);

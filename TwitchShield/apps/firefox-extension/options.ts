@@ -8,6 +8,8 @@ let settings: ExtensionSettings = { ...DEFAULT_SETTINGS };
 const btnStatusToggle = document.getElementById("btn-status-toggle") as HTMLButtonElement;
 const btnDiagnosticsToggle = document.getElementById("btn-diagnostics-toggle") as HTMLButtonElement;
 const btnMuteToggle = document.getElementById("btn-mute-toggle") as HTMLButtonElement;
+const btnProxyToggle = document.getElementById("btn-proxy-toggle") as HTMLButtonElement;
+const inputProxyUrl = document.getElementById("input-proxy-url") as HTMLInputElement;
 const inputWhitelist = document.getElementById("input-whitelist") as HTMLInputElement;
 const btnAddWhitelist = document.getElementById("btn-add-whitelist") as HTMLButtonElement;
 const whitelistBox = document.getElementById("whitelist-box") as HTMLDivElement;
@@ -34,6 +36,14 @@ async function initOptions(): Promise<void> {
   });
   btnMuteToggle.addEventListener("click", () => {
     settings.muteDuringAds = !settings.muteDuringAds;
+    void saveAndPublish();
+  });
+  btnProxyToggle.addEventListener("click", () => {
+    settings.proxyEnabled = !settings.proxyEnabled;
+    void saveAndPublish();
+  });
+  inputProxyUrl.addEventListener("change", () => {
+    settings.proxyUrl = inputProxyUrl.value.trim();
     void saveAndPublish();
   });
   btnAddWhitelist.addEventListener("click", addWhitelistChannel);
@@ -87,6 +97,10 @@ function renderSettings(): void {
   btnMuteToggle.textContent = settings.muteDuringAds ? "Enabled" : "Disabled";
   btnMuteToggle.style.color = settings.muteDuringAds ? "var(--accent-green)" : "var(--text-muted)";
   btnMuteToggle.style.borderColor = settings.muteDuringAds ? "var(--accent-green)" : "var(--border-color)";
+  btnProxyToggle.textContent = settings.proxyEnabled ? "Enabled" : "Disabled";
+  btnProxyToggle.style.color = settings.proxyEnabled ? "var(--accent-green)" : "var(--text-muted)";
+  btnProxyToggle.style.borderColor = settings.proxyEnabled ? "var(--accent-green)" : "var(--border-color)";
+  if (document.activeElement !== inputProxyUrl) inputProxyUrl.value = settings.proxyUrl;
 }
 
 async function saveAndPublish(): Promise<void> {

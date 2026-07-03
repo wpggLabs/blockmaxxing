@@ -12,6 +12,8 @@ export interface ExtensionSettings {
   muteDuringAds: boolean;
   lowQualityDuringAds: boolean;
   diagnosticMode: boolean;
+  proxyEnabled: boolean;
+  proxyUrl: string;
 }
 
 export const DIAGNOSTIC_EVENT_TYPES = [
@@ -51,5 +53,7 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
   autoRecoveryEnabled: false,
   muteDuringAds: false,
   lowQualityDuringAds: false,
-  diagnosticMode: true
+  diagnosticMode: true,
+  proxyEnabled: false,
+  proxyUrl: ""
 };

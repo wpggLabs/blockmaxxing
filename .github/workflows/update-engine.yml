@@ -34,6 +34,10 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Bump patch version
+        if: steps.diff.outputs.changed == 'true'
+        run: node scripts/bump-version.mjs patch
+
       - name: Validate updated engine
         if: steps.diff.outputs.changed == 'true'
         run: |

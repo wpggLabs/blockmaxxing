@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-07-03
+
 ### Changed
 
 - **Renamed the extension to blockmaxxing** to avoid using the Twitch trademark in the
@@ -19,12 +21,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Toolbar badge counter** showing the number of ads blocked on the current tab
   (uBlock-style), reset on navigation.
 - **Automated engine updates**: a weekly GitHub Action refreshes the vendored engine from
-  upstream and opens a PR when it changes, so the extension keeps working as Twitch changes.
-- **Release-on-tag pipeline**: pushing a `v*` tag builds, validates, and publishes a release
-  with both packaged extensions.
+  upstream, bumps the version, and opens a PR when it changes.
+- **Auto-release on merge**: merging a version-bumping change to `main` builds, validates,
+  and publishes a GitHub release with both packaged extensions attached.
 - **"Skipping ad…" overlay** shown briefly when an ad is blocked.
 - **"Report a problem"** button in the dashboard that copies a local, no-upload debug
   report and links to a new GitHub issue.
+- **Experimental opt-in proxy fallback** (off by default): route the playlist through your
+  own luminous-ttv-compatible proxy when the built-in engine is temporarily broken.
 
 ## [1.0.1] - 2026-07-03
 
@@ -79,6 +83,7 @@ for Chrome and Firefox.
 - Two floating-promise bugs in the background worker and popup, surfaced by the new
   `no-floating-promises` rule.
 
-[Unreleased]: https://github.com/wpggLabs/blockmaxxing/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/wpggLabs/blockmaxxing/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/wpggLabs/blockmaxxing/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/wpggLabs/blockmaxxing/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/wpggLabs/blockmaxxing/releases/tag/v1.0.0

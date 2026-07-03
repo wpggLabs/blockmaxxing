@@ -25,7 +25,7 @@ export async function buildExtension(target) {
     });
   }
 
-  for (const name of ["manifest.json", "popup.html", "options.html"]) {
+  for (const name of ["manifest.json", "popup.html", "options.html", "proxy-engine.js"]) {
     await cp(resolve(source, name), resolve(output, name));
   }
   await cp(resolve("TwitchShield/assets/icons"), resolve(output, "icons"), { recursive: true });

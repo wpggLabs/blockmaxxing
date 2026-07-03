@@ -231,6 +231,20 @@
             </div>
             <button id="btn-mute-toggle" class="btn btn-secondary">Disabled</button>
           </div>
+
+          <div class="setting-row" style="align-items: flex-start;">
+            <div class="setting-info">
+              <span class="setting-label">Proxy fallback <span class="badge" style="background: var(--accent-red); color: #fff; font-size: 9px; vertical-align: middle;">EXPERIMENTAL</span></span>
+              <span class="setting-desc">
+                Route the stream playlist through your own luminous-ttv-compatible proxy instead of
+                the built-in engine. For advanced users when the default engine is temporarily broken.
+                It sends the channel name to the proxy you enter, may be blocked by Twitch's CSP, and
+                falls back to the normal request on error. Leave off unless you run a proxy.
+              </span>
+              <input type="text" id="input-proxy-url" placeholder="https://your-proxy.example.com" style="margin-top: 8px; width: 100%; background-color: var(--bg-surface); border: 1px solid var(--border-color); color: white; padding: 8px; border-radius: 6px; outline: none; font-size: 13px;">
+            </div>
+            <button id="btn-proxy-toggle" class="btn btn-secondary">Disabled</button>
+          </div>
         </div>
 
         <div class="card">

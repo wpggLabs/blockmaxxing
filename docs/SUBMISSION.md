@@ -5,7 +5,15 @@ Both accept the same source; only the packaging and review flow differ.
 
 ---
 
-## 0. Build the packages
+## 0. Get the packages
+
+**Easiest — from a release (recommended).** Every merge that bumps the version auto-builds
+a GitHub release. Download the two zips from the
+[latest release](https://github.com/wpggLabs/blockmaxxing/releases/latest):
+`blockmaxxing-chromium.zip` and `blockmaxxing-firefox.zip`. These are the exact files you
+upload — skip to section 1.
+
+**Or build locally:**
 
 ```bash
 npm install

@@ -1,0 +1,47 @@
+# Changelog
+
+All notable changes to TwitchShield are documented here.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [1.0.0] - 2026-07-03
+
+First public release: TwitchShield becomes a working, privacy-first Twitch ad blocker
+for Chrome and Firefox.
+
+### Added
+
+- **Client-side ad-blocking engine** that hooks the Twitch player's HLS worker, detects
+  server-side-inserted (SSAI) ad markers in the media playlist, and substitutes an
+  ad-free playlist requested with a non-mid-roll player type. No backend; only Twitch's
+  own APIs are contacted.
+- **Centralized signature config** (`adblock-config.ts`) holding every Twitch-dependent
+  value behind a `signatureVersion`, so updates are a one-file change.
+- **Mute-through-ad** option that briefly silences the player while the clean stream
+  loads, with a toggle in the dashboard.
+- **Per-channel whitelist** to let favorite streamers' ads play.
+- **Blocked-ad counter** and an optional, opt-in on-device diagnostic log.
+- **GitHub Pages landing site**, Chrome Web Store / Firefox AMO submission guide, and a
+  store-assets checklist with a promo graphic.
+- **CI/CD** (GitHub Actions): type-check, ESLint, unit + build-integrity tests, both
+  builds, Firefox validation, and a Chromium smoke test on every push and pull request.
+- **ESLint** with typed `no-floating-promises`, plus an opt-in live ad-block test
+  (`RUN_LIVE=1 npm run test:live:adblock`).
+
+### Changed
+
+- Popup now reflects real settings state, replacing the previous placeholder controls
+  and hard-coded UI, with inline status messages instead of `alert()`.
+- Manifests, README, and dashboard copy now describe ad blocking rather than passive
+  observation.
+
+### Fixed
+
+- Two floating-promise bugs in the background worker and popup, surfaced by the new
+  `no-floating-promises` rule.
+
+[Unreleased]: https://github.com/wpggLabs/TwitchShield/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/wpggLabs/TwitchShield/releases/tag/v1.0.0

@@ -8,7 +8,7 @@
 
 [![CI](https://github.com/wpggLabs/TwitchShield/actions/workflows/ci.yml/badge.svg)](https://github.com/wpggLabs/TwitchShield/actions/workflows/ci.yml)
 [![Website](https://img.shields.io/badge/site-live-3ecf8e?style=flat-square)](https://wpgglabs.github.io/TwitchShield/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-9146ff?style=flat-square)](TwitchShield/LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-9146ff?style=flat-square)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white&style=flat-square)](https://www.typescriptlang.org/)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-1a73e8?style=flat-square)](https://developer.chrome.com/docs/extensions/mv3/intro/)
 [![Local-first](https://img.shields.io/badge/Local--first-✓-22A06B?style=flat-square)](#privacy)
@@ -124,4 +124,4 @@ RUN_LIVE=1 TWITCH_CHANNEL=<channel> npm run test:live:adblock
 
 ## License
 
-[MIT](TwitchShield/LICENSE) · © wpggLabs. Not affiliated with or endorsed by Twitch Interactive, Inc.
+[MIT](LICENSE) · © wpggLabs. Not affiliated with or endorsed by Twitch Interactive, Inc.

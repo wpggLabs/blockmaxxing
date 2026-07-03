@@ -14,33 +14,17 @@
  * runtime. Keep it plain and defensive.
  */
 
-export interface AdBlockConstants {
-  clientId: string;
-  adSignifier: string;
-  playerTypePrimary: string;
-  playerTypeFallback: string;
-  gqlUrl: string;
-  usherHost: string;
-}
+import type { AdBlockConfig } from "./adblock-config.js";
 
-export const AD_BLOCK_CONSTANTS: AdBlockConstants = {
-  // Public Twitch web client id shipped in every player request.
-  clientId: "kimne78kx3ncx6brgo4mv6wki5h1ko",
-  // Marker Twitch stitches into the playlist around inserted ads.
-  adSignifier: "stitched",
-  // Player type requested for the clean stream. "picture-by-picture" is not served
-  // mid-roll ads; we fall back to a second type if the first is throttled.
-  playerTypePrimary: "picture-by-picture",
-  playerTypeFallback: "autoplay",
-  gqlUrl: "https://gql.twitch.tv/gql",
-  usherHost: "usher.ttvnw.net"
-};
+export type { AdBlockConfig } from "./adblock-config.js";
+export { AD_BLOCK_CONFIG } from "./adblock-config.js";
 
 /**
  * Body of the worker hook. Declared as a named function purely so it can be
- * stringified; it is never called directly in this module's scope.
+ * stringified; it is never called directly in this module's scope. All tunable
+ * values arrive via `constants` so the ad ruleset lives in one patchable file.
  */
-export function adBlockWorkerMain(constants: AdBlockConstants): void {
+export function adBlockWorkerMain(constants: AdBlockConfig): void {
   const CLEAN_STREAM_CACHE = new Map<string, { url: string; expires: number }>();
   const KNOWN_AD_CHANNELS = new Map<string, number>();
   const originalFetch = fetch;
@@ -50,9 +34,7 @@ export function adBlockWorkerMain(constants: AdBlockConstants): void {
 
   const containsAd = (playlist: string): boolean =>
     playlist.includes(constants.adSignifier) ||
-    playlist.includes("Amazon") ||
-    playlist.includes("stitched-ad") ||
-    playlist.toLowerCase().includes("twitch-stitched-ad");
+    constants.adMarkers.some((marker) => playlist.includes(marker));
 
   const parseChannel = (playlistUrl: string): string | null => {
     const match = /\/api\/channel\/hls\/([a-z0-9_]+)\.m3u8/i.exec(playlistUrl);
@@ -70,7 +52,7 @@ export function adBlockWorkerMain(constants: AdBlockConstants): void {
       extensions: {
         persistedQuery: {
           version: 1,
-          sha256Hash: "0828119ded1c13477966434e15800ff57ddacf13ba1911c129dc2200705b0712"
+          sha256Hash: constants.accessTokenHash
         }
       },
       variables: {
@@ -116,7 +98,7 @@ export function adBlockWorkerMain(constants: AdBlockConstants): void {
   };
 
   const fetchCleanPlaylist = async (channel: string): Promise<string | null> => {
-    for (const playerType of [constants.playerTypePrimary, constants.playerTypeFallback]) {
+    for (const playerType of constants.playerTypes) {
       const token = await requestAccessToken(channel, playerType);
       if (!token) continue;
       const usherUrl = buildUsherUrl(channel, token);

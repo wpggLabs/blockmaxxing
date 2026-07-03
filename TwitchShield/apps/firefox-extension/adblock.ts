@@ -1,4 +1,4 @@
-import { AD_BLOCK_CONSTANTS, adBlockWorkerMain } from "../../packages/core/src/adblock-worker.js";
+import { AD_BLOCK_CONFIG, adBlockWorkerMain } from "../../packages/core/src/adblock-worker.js";
 
 /**
  * MAIN-world entry point.
@@ -15,7 +15,7 @@ const FLAG = "__twitchShieldActive__";
 const globalScope = self as unknown as Record<string, unknown>;
 
 function buildWorkerBlob(originalUrl: string): string {
-  const constantsLiteral = JSON.stringify(AD_BLOCK_CONSTANTS);
+  const constantsLiteral = JSON.stringify(AD_BLOCK_CONFIG);
   const hookSource = adBlockWorkerMain.toString();
   const payload = [
     `const __twitchShieldConstants = ${constantsLiteral};`,

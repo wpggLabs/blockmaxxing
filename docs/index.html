@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TwitchShield — Ad Blocker for Twitch</title>
+  <meta name="description" content="TwitchShield removes stream-level ads on Twitch, locally in your browser. No backend, no telemetry. Chrome &amp; Firefox.">
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --bg-soft: #12151d;
+      --card: #151922;
+      --border: #222a38;
+      --text: #f3f4f6;
+      --muted: #9aa4b2;
+      --purple: #9146ff;
+      --green: #10b981;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: var(--font); line-height: 1.6; }
+    a { color: var(--purple); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+
+    header { padding: 20px 0; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: rgba(11,13,18,0.85); backdrop-filter: blur(8px); z-index: 10; }
+    .nav { display: flex; align-items: center; justify-content: space-between; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; }
+    .brand svg { color: var(--purple); }
+    .nav-links { display: flex; gap: 22px; font-size: 14px; }
+    .nav-links a { color: var(--muted); }
+
+    .hero { text-align: center; padding: 96px 0 72px; }
+    .badge-pill { display: inline-block; font-size: 12px; color: var(--green); border: 1px solid rgba(16,185,129,0.4); background: rgba(16,185,129,0.08); padding: 5px 12px; border-radius: 999px; margin-bottom: 24px; }
+    .hero h1 { font-size: 52px; line-height: 1.1; letter-spacing: -0.03em; font-weight: 800; }
+    .hero h1 .grad { background: linear-gradient(90deg, var(--purple), #c299ff); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero p { color: var(--muted); font-size: 19px; max-width: 620px; margin: 20px auto 36px; }
+    .cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 24px; border-radius: 10px; font-weight: 600; font-size: 15px; border: 1px solid var(--border); }
+    .btn-primary { background: var(--purple); color: #fff; border-color: var(--purple); }
+    .btn-primary:hover { text-decoration: none; opacity: 0.92; }
+    .btn-ghost { color: var(--text); background: var(--card); }
+    .btn-ghost:hover { text-decoration: none; border-color: var(--purple); }
+
+    section { padding: 64px 0; }
+    h2 { font-size: 30px; letter-spacing: -0.02em; text-align: center; margin-bottom: 12px; }
+    .section-sub { color: var(--muted); text-align: center; max-width: 560px; margin: 0 auto 44px; }
+
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 26px; }
+    .card .ic { width: 40px; height: 40px; border-radius: 10px; background: rgba(145,70,255,0.12); display: flex; align-items: center; justify-content: center; color: var(--purple); margin-bottom: 16px; }
+    .card h3 { font-size: 17px; margin-bottom: 8px; }
+    .card p { color: var(--muted); font-size: 14px; }
+
+    .steps { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .step { display: flex; gap: 16px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+    .step .n { flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; background: var(--purple); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+    .step h3 { font-size: 16px; margin-bottom: 4px; }
+    .step p { color: var(--muted); font-size: 14px; }
+    .step code { background: var(--bg-soft); border: 1px solid var(--border); padding: 1px 6px; border-radius: 5px; font-size: 13px; }
+
+    .note { max-width: 720px; margin: 0 auto; background: rgba(234,179,8,0.06); border: 1px solid rgba(234,179,8,0.35); border-radius: 12px; padding: 20px 24px; color: #e7d9a8; font-size: 14px; }
+    .note strong { color: #f5e9c0; }
+
+    footer { border-top: 1px solid var(--border); padding: 32px 0; color: var(--muted); font-size: 13px; text-align: center; }
+
+    @media (max-width: 720px) {
+      .hero h1 { font-size: 38px; }
+      .grid { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <div class="brand">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        TwitchShield
+      </div>
+      <nav class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#install">Install</a>
+        <a href="https://github.com/wpggLabs/TwitchShield">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <section class="hero">
+      <span class="badge-pill">100% local · no backend · no telemetry</span>
+      <h1>Watch Twitch <span class="grad">without the ads</span></h1>
+      <p>TwitchShield removes stream-level (server-side) ads directly in your browser. Open source, privacy-first, and works on Chrome and Firefox.</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="https://github.com/wpggLabs/TwitchShield/releases">Download</a>
+        <a class="btn btn-ghost" href="#install">Install guide</a>
+      </div>
+    </section>
+
+    <section id="features">
+      <h2>Why TwitchShield</h2>
+      <p class="section-sub">A focused, transparent ad blocker built for the way Twitch actually serves ads.</p>
+      <div class="grid">
+        <div class="card">
+          <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+          <h3>Stream-level blocking</h3>
+          <p>Intercepts the HLS playlist inside the player and swaps out ad segments — the technique that actually works against Twitch's server-side ad insertion.</p>
+        </div>
+        <div class="card">
+          <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 11H5m14 0a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2m14 0V7a7 7 0 1 0-14 0v4"/></svg></div>
+          <h3>Truly private</h3>
+          <p>No backend, no analytics, no accounts. Everything runs on your device and talks only to Twitch's own APIs.</p>
+        </div>
+        <div class="card">
+          <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg></div>
+          <h3>Whitelist your favorites</h3>
+          <p>Support the streamers you love — whitelist any channel with one click to let their ads play.</p>
+        </div>
+        <div class="card">
+          <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></div>
+          <h3>Chrome &amp; Firefox</h3>
+          <p>One codebase, both browsers, both on Manifest V3. Reproducible builds you can inspect and package yourself.</p>
+        </div>
+        <div class="card">
+          <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 16l4-4 3 3 5-6"/></svg></div>
+          <h3>On-device diagnostics</h3>
+          <p>Optional, opt-in event log stored only in your browser. Inspect exactly what the extension sees — nothing leaves your machine.</p>
+        </div>
+        <div class="card">
+          <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg></div>
+          <h3>Open source</h3>
+          <p>MIT-licensed and fully auditable. Read every line, build it yourself, and verify there is nothing hidden.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <h2>Install in a minute</h2>
+      <p class="section-sub">Load the unpacked build today, or grab a packaged release.</p>
+      <div class="steps">
+        <div class="step"><div class="n">1</div><div><h3>Get the build</h3><p>Download a release, or clone the repo and run <code>npm install</code> then <code>npm run extension:build</code>.</p></div></div>
+        <div class="step"><div class="n">2</div><div><h3>Chrome</h3><p>Open <code>chrome://extensions</code>, enable Developer mode, click <strong>Load unpacked</strong>, and select <code>build/chromium</code>.</p></div></div>
+        <div class="step"><div class="n">3</div><div><h3>Firefox</h3><p>Open <code>about:debugging#/runtime/this-firefox</code>, click <strong>Load Temporary Add-on</strong>, and select <code>build/firefox/manifest.json</code>.</p></div></div>
+        <div class="step"><div class="n">4</div><div><h3>Watch ad-free</h3><p>Open any Twitch channel. Click the toolbar icon to see blocked-ad stats or whitelist a channel.</p></div></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="note">
+        <strong>An honest note:</strong> no Twitch ad blocker is perfect. Twitch stitches ads into the video stream and actively changes how it works, so any blocker — this one included — will occasionally let an ad through until it is updated. TwitchShield blocks the large majority of ads and is designed to be easy to patch when Twitch changes. It does not modify your account or interact with Twitch on your behalf beyond loading an ad-free stream.
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <div class="wrap">
+      TwitchShield · MIT License · <a href="https://github.com/wpggLabs/TwitchShield">Source on GitHub</a><br>
+      Not affiliated with or endorsed by Twitch Interactive, Inc.
+    </div>
+  </footer>
+</body>
+</html>

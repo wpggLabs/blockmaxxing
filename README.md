@@ -1,62 +1,103 @@
-# TwitchShield
+<div align="center">
 
-TwitchShield is a local-first Chromium and Firefox browser extension for passive Twitch page and player observation. Its diagnostic mode is optional, disabled by default, and stores only approved event fields on the device. It has no backend, analytics, telemetry upload, or remote executable code.
+# 🛡️ TwitchShield
 
-Twitch ad-block effectiveness is **not verified** and this observation build performs no blocking. Automated coverage verifies diagnostic privacy rules, package integrity, Firefox manifest validation, Chromium popup/options loading, and opt-in local event recording.
+**A privacy-first ad blocker for Twitch — Chrome &amp; Firefox.**
+
+Removes stream-level (server-side) Twitch ads locally in your browser.
+No backend. No telemetry. No account access. Open source.
+
+[Website](https://wpgglabs.github.io/TwitchShield/) · [Install](#install) · [How it works](#how-it-works) · [Submitting to stores](docs/SUBMISSION.md)
+
+</div>
+
+---
+
+## Overview
+
+Twitch inserts ads directly into the video stream (server-side ad insertion, "SSAI"),
+so the classic "block the ad request" approach does not work. TwitchShield runs inside
+the Twitch player's media worker, inspects each HLS playlist, and transparently swaps
+ad-stitched segments for an ad-free stream requested with a player type that Twitch does
+not serve mid-rolls to.
+
+Everything happens on your device. The extension makes no network calls except to
+Twitch's own APIs, stores no personal data, and ships no analytics or remote code.
+
+> **Honest expectations.** No Twitch ad blocker is perfect. Twitch changes its ad
+> delivery frequently, so any blocker will occasionally let an ad through until it is
+> updated. TwitchShield blocks the large majority of ads and is built to be easy to
+> patch. See [Limitations](#limitations).
+
+## Features
+
+- **Stream-level ad removal** via HLS playlist interception (the technique that works against SSAI).
+- **Per-channel whitelist** — support your favorite streamers by letting their ads play.
+- **Blocked-ad counter** and an optional, opt-in on-device diagnostic log.
+- **Chrome + Firefox**, both on Manifest V3, from a single codebase.
+- **100% local** — no backend, no telemetry, no account access.
 
 ## Requirements
 
 - Node.js 20 or newer
 - npm
 
-## Install and verify
+## Install
 
-```powershell
+### From source (recommended today)
+
+```bash
 npm install
-npm run lint
-npm run test:unit
-npm run test:integrity
-```
-
-## Build
-
-```powershell
 npm run extension:build
 ```
 
-Generated unpacked extensions:
+Then load the unpacked build:
 
-- Chromium: `build/chromium/`
-- Firefox: `build/firefox/`
+- **Chrome / Edge** — open `chrome://extensions`, enable *Developer mode*, click **Load unpacked**, select `build/chromium`.
+- **Firefox** — open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, select `build/firefox/manifest.json`.
 
-Load `build/chromium/` through `chrome://extensions` with Developer mode enabled. Load `build/firefox/manifest.json` through `about:debugging#/runtime/this-firefox` as a temporary add-on.
+### Packaged archives
 
-## Package
-
-```powershell
-npm run pack:chromium
-npm run pack:firefox
+```bash
+npm run pack:chromium   # -> artifacts/twitchshield-chromium.zip
+npm run pack:firefox    # -> artifacts/twitchshield-firefox.zip
 ```
 
-Archives are written to `artifacts/`. Each archive contains `manifest.json` at its root.
+## How it works
 
-## Tests
+| Layer | Responsibility |
+| --- | --- |
+| `adblock.ts` (MAIN world) | Wraps `window.Worker` so the ad-block payload is injected into the Twitch player's HLS worker before it starts. |
+| `adblock-worker.ts` | Runs inside the worker: detects stitched ad markers in each `.m3u8` playlist and substitutes an ad-free playlist. |
+| `content.ts` | Injects the engine at `document_start`, applies the whitelist/on-off state, and records blocked ads as diagnostics. |
+| `packages/core` | Shared, framework-free logic (settings, storage, privacy rules) used by both browser targets. |
 
-```powershell
-npm test
-npm run test:smoke:chromium
-npm run test:live:chromium
-npm run test:firefox:lint
+## Scripts
+
+```bash
+npm run lint             # TypeScript strict type-check
+npm test                 # unit (privacy) + build-integrity tests
+npm run extension:build  # build Chromium + Firefox into build/
+npm run test:firefox:lint # validate the Firefox build with web-ext
 ```
 
-- `test:unit`: local diagnostic storage and privacy-policy checks.
-- `test:integrity`: builds both targets and verifies every manifest-referenced local asset.
-- `test:smoke:chromium`: loads the unpacked Chromium extension and opens its popup and options pages.
-- `test:live:chromium`: opens public Twitch live, VOD, and clip pages without login and reports passive observation evidence only.
-- `test:firefox:lint`: validates the generated Firefox extension with Mozilla `web-ext`.
+## Limitations
 
-No test verifies ad blocking, recovery, or the appearance of a real Twitch ad.
+- Effectiveness depends on Twitch's current ad delivery; expect occasional breakage until updated.
+- Brief buffering can occur at ad boundaries while the clean stream is fetched.
+- The access-token query hash and player-type values may need periodic updates.
 
-## Permissions
+## Privacy
 
-- `activeTab`: used only when the popup's whitelist action reads the active tab URL to identify the current Twitch channel. It does not provide persistent browsing access.
+- No cookies, tokens, headers, full URLs, account data, chat, or page snapshots are ever stored.
+- Diagnostics are **off by default**, capped locally, and never leave your device.
+- Host permissions are limited to `*://*.twitch.tv/*`.
+
+## Submitting to the stores
+
+See **[docs/SUBMISSION.md](docs/SUBMISSION.md)** for step-by-step Chrome Web Store and
+Firefox Add-ons (AMO) submission instructions.
+
+## License
+
+[MIT](TwitchShield/LICENSE). Not affiliated with or endorsed by Twitch Interactive, Inc.

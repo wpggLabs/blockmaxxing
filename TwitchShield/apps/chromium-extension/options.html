@@ -245,6 +245,19 @@
             <button id="btn-clear-logs" class="btn btn-danger">Clear Diagnostics</button>
           </div>
         </div>
+
+        <div class="card">
+          <h2 class="card-title">Ads getting through? Report it</h2>
+          <p style="font-size: 13px; color: var(--text-muted); margin-top: 0;">
+            When Twitch changes something, ads can slip through until the engine is updated.
+            Copy a local debug report (no personal data, nothing uploaded) and open an issue so it can be fixed fast.
+          </p>
+          <div style="display: flex; gap: 12px; align-items: center;">
+            <button id="btn-copy-report" class="btn">Copy debug report</button>
+            <a id="link-issue" class="btn btn-secondary" href="https://github.com/wpggLabs/blockmaxxing/issues/new" target="_blank" rel="noopener" style="text-decoration: none;">Open an issue ↗</a>
+            <span id="report-status" style="font-size: 12px; color: var(--accent-green);"></span>
+          </div>
+        </div>
       </div>
 
       <div>

@@ -1,0 +1,58 @@
+name: Update ad-block engine
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # Mondays 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Refresh vendored engine from upstream
+        run: node scripts/update-engine.mjs
+
+      - name: Detect changes
+        id: diff
+        run: |
+          if git diff --quiet -- TwitchShield/apps; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Validate updated engine
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          npm run lint
+          npm test
+          npm run extension:build
+          npm run test:firefox:lint
+
+      - name: Open pull request
+        if: steps.diff.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v6
+        with:
+          branch: chore/update-adblock-engine
+          title: "chore: update ad-block engine from upstream"
+          commit-message: "chore: refresh vendored ad-block engine from upstream"
+          body: |
+            Automated refresh of the vendored TwitchAdSolutions (video-swap-new) engine.
+
+            Lint, tests, build, and Firefox validation passed. Review and merge to ship the
+            update to users on the next release.
+          labels: dependencies
+          delete-branch: true

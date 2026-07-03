@@ -1,0 +1,41 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Validate
+        run: |
+          npm run lint
+          npm test
+          npm run test:firefox:lint
+
+      - name: Package extensions
+        run: |
+          npm run pack:chromium
+          npm run pack:firefox
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/blockmaxxing-chromium.zip
+            artifacts/blockmaxxing-firefox.zip
+          generate_release_notes: true

@@ -11,12 +11,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Renamed the extension to blockmaxxing** to avoid using the Twitch trademark in the
   product name (shown in stores as "blockmaxxing — Ad Blocker for Twitch").
-- New app icon (purple shield + check), replacing the previous placeholder art.
+- New app icon (purple shield + check) and redesigned promo tile.
+- Debounced the content-script DOM observer for lower overhead on Twitch's busy pages.
 
 ### Added
 
 - **Toolbar badge counter** showing the number of ads blocked on the current tab
   (uBlock-style), reset on navigation.
+- **Automated engine updates**: a weekly GitHub Action refreshes the vendored engine from
+  upstream and opens a PR when it changes, so the extension keeps working as Twitch changes.
+- **Release-on-tag pipeline**: pushing a `v*` tag builds, validates, and publishes a release
+  with both packaged extensions.
+- **"Skipping ad…" overlay** shown briefly when an ad is blocked.
+- **"Report a problem"** button in the dashboard that copies a local, no-upload debug
+  report and links to a new GitHub issue.
 
 ## [1.0.1] - 2026-07-03
 

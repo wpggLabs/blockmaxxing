@@ -15,6 +15,8 @@ const diagExportArea = document.getElementById("diag-export-area") as HTMLTextAr
 const btnRefreshLogs = document.getElementById("btn-refresh-logs") as HTMLButtonElement;
 const btnDownloadLogs = document.getElementById("btn-download-logs") as HTMLButtonElement;
 const btnClearLogs = document.getElementById("btn-clear-logs") as HTMLButtonElement;
+const btnCopyReport = document.getElementById("btn-copy-report") as HTMLButtonElement;
+const reportStatus = document.getElementById("report-status") as HTMLSpanElement;
 
 async function initOptions(): Promise<void> {
   settings = await TwitchShieldStorage.getSettings();
@@ -41,6 +43,38 @@ async function initOptions(): Promise<void> {
   btnRefreshLogs.addEventListener("click", () => void refreshDiagnosticArea());
   btnDownloadLogs.addEventListener("click", () => void downloadDiagnosticReport());
   btnClearLogs.addEventListener("click", () => void clearDiagnostics());
+  btnCopyReport.addEventListener("click", () => void copyDebugReport());
+}
+
+async function copyDebugReport(): Promise<void> {
+  const [diagnostics, adsBlocked] = await Promise.all([
+    TwitchShieldStorage.getDiagnostics(),
+    TwitchShieldStorage.getAdsBlocked()
+  ]);
+  const version = typeof chrome !== "undefined" && chrome.runtime?.getManifest
+    ? chrome.runtime.getManifest().version
+    : "unknown";
+  const report = {
+    extensionVersion: version,
+    browser: __BROWSER_TARGET__,
+    userAgent: navigator.userAgent,
+    settings: {
+      enabled: settings.enabled,
+      diagnosticMode: settings.diagnosticMode,
+      muteDuringAds: settings.muteDuringAds,
+      whitelistCount: settings.whitelist.length
+    },
+    adsBlocked,
+    recentDiagnostics: diagnostics.slice(0, 20)
+  };
+  try {
+    await navigator.clipboard.writeText(JSON.stringify(report, null, 2));
+    reportStatus.textContent = "Copied — paste it into your issue.";
+  } catch {
+    reportStatus.textContent = "Clipboard blocked; the report is in the export box above.";
+    diagExportArea.value = JSON.stringify(report, null, 2);
+  }
+  window.setTimeout(() => (reportStatus.textContent = ""), 4000);
 }
 
 function renderSettings(): void {

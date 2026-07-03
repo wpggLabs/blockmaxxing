@@ -113,12 +113,36 @@ function muteThroughAd(): void {
   }, 4000);
 }
 
+let overlayEl: HTMLDivElement | null = null;
+let overlayTimer: number | undefined;
+
+function showSkipOverlay(): void {
+  if (!overlayEl) {
+    overlayEl = document.createElement("div");
+    overlayEl.textContent = "🛡️ blockmaxxing — skipping ad…";
+    Object.assign(overlayEl.style, {
+      position: "fixed", left: "50%", bottom: "84px", transform: "translateX(-50%)",
+      zIndex: "2147483647", background: "rgba(15,16,21,0.92)", color: "#fff",
+      font: "600 13px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif",
+      padding: "8px 14px", borderRadius: "8px", border: "1px solid #9146ff",
+      pointerEvents: "none", opacity: "0", transition: "opacity 0.2s"
+    } as Partial<CSSStyleDeclaration>);
+    (document.body || document.documentElement).appendChild(overlayEl);
+  }
+  overlayEl.style.opacity = "1";
+  window.clearTimeout(overlayTimer);
+  overlayTimer = window.setTimeout(() => {
+    if (overlayEl) overlayEl.style.opacity = "0";
+  }, 2500);
+}
+
 /**
  * Fired by the vendored engine (via a `twitchshield:blocked` window event) each time it
  * detects a stitched ad and swaps to a clean stream — a real block, not a DOM guess.
  */
 function onAdBlocked(): void {
   muteThroughAd();
+  showSkipOverlay();
   chrome.runtime.sendMessage({ action: "adBlocked", channel, pageCategory }).catch(() => undefined);
 }
 
@@ -138,7 +162,13 @@ async function start(): Promise<void> {
   injectAdBlockEngine();
   record("page_loaded", "TwitchShield active on this page.");
   inspectPage();
-  new MutationObserver(inspectPage).observe(document.documentElement, { childList: true, subtree: true });
+  // Debounce the observer: Twitch mutates the DOM constantly, but we only need to
+  // re-check for the player element occasionally, not on every mutation.
+  let inspectScheduled: number | undefined;
+  new MutationObserver(() => {
+    window.clearTimeout(inspectScheduled);
+    inspectScheduled = window.setTimeout(inspectPage, 400);
+  }).observe(document.documentElement, { childList: true, subtree: true });
 }
 
 chrome.runtime.onMessage.addListener((request) => {

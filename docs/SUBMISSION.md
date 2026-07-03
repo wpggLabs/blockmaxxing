@@ -1,4 +1,4 @@
-# Submitting TwitchShield to the browser stores
+# Submitting Blockmaxxing to the browser stores
 
 This guide covers publishing to the **Chrome Web Store** and **Firefox Add-ons (AMO)**.
 Both accept the same source; only the packaging and review flow differ.
@@ -10,8 +10,8 @@ Both accept the same source; only the packaging and review flow differ.
 ```bash
 npm install
 npm run extension:build      # sanity-check both targets build
-npm run pack:chromium        # -> artifacts/twitchshield-chromium.zip
-npm run pack:firefox         # -> artifacts/twitchshield-firefox.zip
+npm run pack:chromium        # -> artifacts/blockmaxxing-chromium.zip
+npm run pack:firefox         # -> artifacts/blockmaxxing-firefox.zip
 ```
 
 Each archive contains `manifest.json` at its root, which is what both stores expect.
@@ -34,7 +34,7 @@ npm run test:firefox:lint
 **Publish**
 
 1. Open the Developer Dashboard → **Add new item**.
-2. Upload `artifacts/twitchshield-chromium.zip`.
+2. Upload `artifacts/blockmaxxing-chromium.zip`.
 3. Fill in the listing:
    - **Category:** Productivity (or Tools).
    - **Description:** Explain that it blocks Twitch ads locally with no data collection. Do **not** over-promise ("100% / guaranteed") — reviewers penalize unverifiable claims.
@@ -46,7 +46,7 @@ npm run test:firefox:lint
 
 **Common rejection reasons to avoid**
 
-- Requesting broad host permissions — TwitchShield already scopes to Twitch only. ✔
+- Requesting broad host permissions — Blockmaxxing already scopes to Twitch only. ✔
 - Remote code execution — the extension bundles all code; nothing is fetched and `eval`'d. ✔
 - Undisclosed data use — declare "no data collected". ✔
 
@@ -63,7 +63,7 @@ npm run test:firefox:lint
 **Publish (listed)**
 
 1. Go to **Submit a New Add-on** → *On this site*.
-2. Upload `artifacts/twitchshield-firefox.zip`.
+2. Upload `artifacts/blockmaxxing-firefox.zip`.
 3. Mozilla runs an automated validation (same as `web-ext lint`). Fix any errors and re-upload.
 4. Because the extension is minified by esbuild, AMO will ask you to **provide source code**:
    - Upload a zip of the repository (excluding `node_modules/`, `build/`, `artifacts/`).
@@ -86,7 +86,7 @@ To distribute outside AMO, choose *On your own* during submission. Mozilla signs
 
 **Detailed description**
 
-> TwitchShield removes server-side-inserted (SSAI) ads from Twitch streams by
+> Blockmaxxing removes server-side-inserted (SSAI) ads from Twitch streams by
 > intercepting the video playlist and swapping ad segments for an ad-free stream —
 > entirely on your device. No backend, no analytics, no account access.
 >

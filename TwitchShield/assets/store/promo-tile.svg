@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="440" height="280" viewBox="0 0 440 280" role="img" aria-label="TwitchShield — Ad Blocker for Twitch">
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="280" viewBox="0 0 440 280" role="img" aria-label="Blockmaxxing — Ad Blocker for Twitch">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#0f1115"/>
@@ -22,7 +22,7 @@
     <path d="M32 58 l12 12 22 -30" fill="none" stroke="#0f1115" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
 
-  <text x="164" y="120" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="40" font-weight="800" fill="#f3f4f6">Twitch<tspan fill="url(#grad-text)">Shield</tspan></text>
+  <text x="164" y="120" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="40" font-weight="800" fill="#f3f4f6">Block<tspan fill="url(#grad-text)">maxxing</tspan></text>
   <text x="166" y="150" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="600" fill="#9aa4b2">Block Twitch ads. Privately.</text>
 
   <g transform="translate(166 176)" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#cbd3df">

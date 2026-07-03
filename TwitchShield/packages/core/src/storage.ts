@@ -79,6 +79,28 @@ export class TwitchShieldStorage {
     return event;
   }
 
+  public static async getAdsBlocked(): Promise<number> {
+    if (this.isExtensionStorage()) {
+      const result = await chrome.storage.local.get("adsBlocked");
+      return typeof result.adsBlocked === "number" ? result.adsBlocked : 0;
+    }
+    if (typeof localStorage !== "undefined") {
+      const value = Number(localStorage.getItem("ts_ads_blocked"));
+      return Number.isFinite(value) ? value : 0;
+    }
+    return 0;
+  }
+
+  public static async incrementAdsBlocked(): Promise<number> {
+    const next = (await this.getAdsBlocked()) + 1;
+    if (this.isExtensionStorage()) {
+      await chrome.storage.local.set({ adsBlocked: next });
+    } else if (typeof localStorage !== "undefined") {
+      localStorage.setItem("ts_ads_blocked", String(next));
+    }
+    return next;
+  }
+
   public static async clearDiagnostics(): Promise<void> {
     if (this.isExtensionStorage()) {
       await chrome.storage.local.remove("diagnostics");

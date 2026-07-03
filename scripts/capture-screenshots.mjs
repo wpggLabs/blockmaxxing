@@ -73,7 +73,7 @@ function composePopupPage(popupPngDataUrl) {
     .frame img{display:block;width:340px;border-radius:12px}
   </style></head><body>
     <div class="left">
-      <div class="kicker">TwitchShield</div>
+      <div class="kicker">Blockmaxxing</div>
       <h1>Block Twitch ads <span class="g">with one click</span></h1>
       <p>Stream-level ad removal that runs entirely on your device.</p>
       <ul><li>No backend, no telemetry</li><li>Whitelist your favorite streamers</li><li>Chrome &amp; Firefox · open source</li></ul>
@@ -88,7 +88,7 @@ async function main() {
 
   await mkdir(OUT, { recursive: true });
   const extensionPath = resolve("build/chromium");
-  const profile = await mkdtemp(resolve(tmpdir(), "twitchshield-shots-"));
+  const profile = await mkdtemp(resolve(tmpdir(), "blockmaxxing-shots-"));
   const context = await chromium.launchPersistentContext(profile, {
     channel: "chromium",
     headless: true,
@@ -103,10 +103,10 @@ async function main() {
     const seeder = await context.newPage();
     await seeder.goto(`chrome-extension://${extensionId}/options.html`);
     await seeder.evaluate(
-      async ([settings, diagnostics]) => {
-        await chrome.storage.local.set({ settings, diagnostics });
+      async ([settings, diagnostics, adsBlocked]) => {
+        await chrome.storage.local.set({ settings, diagnostics, adsBlocked });
       },
-      [SEED_SETTINGS, [...SEED_DIAGNOSTICS, ...ADS]]
+      [SEED_SETTINGS, [...SEED_DIAGNOSTICS, ...ADS], ADS.length]
     );
 
     // Dashboard screenshot (native 1280x800 fit).

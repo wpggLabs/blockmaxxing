@@ -12,7 +12,7 @@ test("Chromium loads the extension and records only opt-in controlled player eve
   expect(build.status, build.stderr).toBe(0);
 
   const extensionPath = resolve("build/chromium");
-  const profile = await mkdtemp(resolve(tmpdir(), "twitchshield-playwright-"));
+  const profile = await mkdtemp(resolve(tmpdir(), "blockmaxxing-playwright-"));
   const context = await chromium.launchPersistentContext(profile, {
     channel: "chromium",
     headless: true,
@@ -26,22 +26,15 @@ test("Chromium loads the extension and records only opt-in controlled player eve
 
     const popup = await context.newPage();
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
-    await expect(popup).toHaveTitle(/TwitchShield/i);
-    await expect(popup.locator("body")).toContainText("TwitchShield");
+    await expect(popup).toHaveTitle(/Blockmaxxing/i);
+    await expect(popup.locator("body")).toContainText("Blockmaxxing");
 
     const options = await context.newPage();
     await options.goto(`chrome-extension://${extensionId}/options.html`);
-    await expect(options).toHaveTitle(/TwitchShield/i);
-    await expect(options.locator("body")).toContainText("TwitchShield");
+    await expect(options).toHaveTitle(/Blockmaxxing/i);
+    await expect(options.locator("body")).toContainText("Blockmaxxing");
 
-    const initial = await options.evaluate(async () => await chrome.storage.local.get(["settings", "diagnostics"]) as {
-      settings?: { diagnosticMode?: boolean };
-      diagnostics?: Array<{ eventType: string }>;
-    });
-    expect(initial.settings?.diagnosticMode ?? false).toBe(false);
-    expect(initial.diagnostics ?? []).toEqual([]);
-
-    await options.locator("#btn-diagnostics-toggle").click();
+    // Diagnostics record by default, so the extension works out of the box.
     await expect(options.locator("#btn-diagnostics-toggle")).toHaveText("Enabled");
 
     await context.route("https://www.twitch.tv/**", async (route) => {

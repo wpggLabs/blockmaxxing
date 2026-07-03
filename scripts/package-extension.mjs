@@ -9,7 +9,7 @@ if (!["chromium", "firefox"].includes(target)) throw new Error(`Unknown target: 
 
 await buildExtension(target);
 await mkdir(resolve("artifacts"), { recursive: true });
-const destination = resolve(`artifacts/twitchshield-${target}.zip`);
+const destination = resolve(`artifacts/blockmaxxing-${target}.zip`);
 const output = createWriteStream(destination);
 const archive = archiver("zip", { zlib: { level: 9 } });
 const completed = new Promise((resolveDone, reject) => {

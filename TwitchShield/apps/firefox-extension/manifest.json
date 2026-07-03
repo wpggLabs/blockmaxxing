@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "TwitchShield — Ad Blocker for Twitch",
-  "version": "1.0.0",
+  "name": "Blockmaxxing — Ad Blocker for Twitch",
+  "version": "1.0.1",
   "description": "Removes stream-level (SSAI) ads on Twitch locally, with private on-device diagnostics. No backend, no telemetry.",
   "permissions": [
     "activeTab",
@@ -11,13 +11,19 @@
     "*://*.twitch.tv/*"
   ],
   "background": {
-    "scripts": ["background.js"],
+    "scripts": [
+      "background.js"
+    ],
     "type": "module"
   },
   "content_scripts": [
     {
-      "matches": ["*://*.twitch.tv/*"],
-      "js": ["content.js"],
+      "matches": [
+        "*://*.twitch.tv/*"
+      ],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_start",
       "all_frames": true
     }
@@ -36,8 +42,12 @@
   },
   "web_accessible_resources": [
     {
-      "resources": ["adblock.js"],
-      "matches": ["*://*.twitch.tv/*"]
+      "resources": [
+        "vendor/twitch-adblock-engine.js"
+      ],
+      "matches": [
+        "*://*.twitch.tv/*"
+      ]
     }
   ],
   "icons": {
@@ -47,10 +57,12 @@
   },
   "browser_specific_settings": {
     "gecko": {
-      "id": "twitchshield@local.extension",
+      "id": "blockmaxxing@local.extension",
       "strict_min_version": "113.0",
       "data_collection_permissions": {
-        "required": ["none"]
+        "required": [
+          "none"
+        ]
       }
     }
   }

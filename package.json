@@ -1,7 +1,7 @@
 {
-  "name": "twitchshield",
+  "name": "blockmaxxing",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "engines": {
     "node": ">=20"
@@ -24,7 +24,9 @@
     "test:live:adblock": "playwright test TwitchShield/tests/live-adblock.test.ts",
     "test:live:chromium": "node scripts/live-observation-chromium.mjs",
     "test:firefox:lint": "web-ext lint --source-dir build/firefox",
-    "screenshots": "node scripts/capture-screenshots.mjs"
+    "icons": "node scripts/generate-icons.mjs",
+    "screenshots": "node scripts/capture-screenshots.mjs",
+    "version": "node scripts/bump-version.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.53.0",

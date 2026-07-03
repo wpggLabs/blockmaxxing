@@ -1,4 +1,4 @@
-# TwitchShield Extension Source
+# Blockmaxxing Extension Source
 
 The repository-root `README.md` contains build, test, packaging, and side-loading instructions.
 

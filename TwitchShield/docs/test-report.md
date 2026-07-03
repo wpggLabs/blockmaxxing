@@ -1,4 +1,4 @@
-# TwitchShield Test Status
+# Blockmaxxing Test Status
 
 This report records only checks supported by reproducible repository commands. It does not claim live Twitch ad-block effectiveness or browser-store readiness.
 

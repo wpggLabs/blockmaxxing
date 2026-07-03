@@ -16,26 +16,22 @@ let channel: string | undefined;
 let observedVideo: HTMLVideoElement | null = null;
 let stalledAt: number | null = null;
 let playerFound = false;
-let adSignalPresent = false;
 let mutationTimer: number | undefined;
-let adsBlocked = 0;
+let engineInjected = false;
 
 function injectAdBlockEngine(): void {
+  if (engineInjected) return;
+  engineInjected = true;
   try {
     const script = document.createElement("script");
-    script.src = chrome.runtime.getURL("adblock.js");
+    script.src = chrome.runtime.getURL("vendor/twitch-adblock-engine.js");
     script.type = "text/javascript";
     script.dataset.twitchshield = "engine";
     (document.head || document.documentElement).appendChild(script);
     script.addEventListener("load", () => script.remove());
   } catch {
-    // Injection is best-effort; observation still functions without it.
+    // Injection is best-effort; the page still works without it.
   }
-}
-
-function applyBlockingState(): void {
-  const disabled = isObservationDisabled(settings, channel);
-  document.documentElement.setAttribute("data-twitchshield-block", disabled ? "off" : "on");
 }
 
 function derivePageContext(): void {
@@ -67,7 +63,7 @@ function record(eventType: DiagnosticEventType, status: string, duration?: numbe
   chrome.runtime.sendMessage({ action: "recordDiagnostic", event }).catch(() => undefined);
 }
 
-function observationDisabled(): boolean {
+function blockingDisabled(): boolean {
   return isObservationDisabled(settings, channel);
 }
 
@@ -84,7 +80,6 @@ function bindVideo(video: HTMLVideoElement): void {
   video.addEventListener("stalled", () => {
     stalledAt = performance.now();
     record("video_stalled", "Video reported a stalled state.");
-    record("recovery_candidate_detected", "A stalled player may require user recovery.");
   });
   video.addEventListener("error", () => record("playback_error", "Video element reported a playback error."));
   video.addEventListener("canplay", () => {
@@ -96,15 +91,9 @@ function bindVideo(video: HTMLVideoElement): void {
 }
 
 function inspectPage(): void {
-  if (observationDisabled()) return;
+  if (blockingDisabled()) return;
   const video = document.querySelector("video");
   if (video instanceof HTMLVideoElement) bindVideo(video);
-
-  const adSignal = Boolean(document.querySelector(
-    '[data-a-target="video-ad-label"], [data-a-target="video-ad-countdown"], [data-a-target="player-overlay-advertisement"]'
-  ));
-  if (adSignal && !adSignalPresent) record("ad_ui_signal_detected", "Known Twitch ad UI marker became visible.");
-  adSignalPresent = adSignal;
 
   if (playerFound) {
     window.clearTimeout(mutationTimer);
@@ -124,43 +113,43 @@ function muteThroughAd(): void {
   }, 4000);
 }
 
-function onAdEvent(event: Event): void {
-  const detail = (event as CustomEvent).detail as { type?: string } | undefined;
-  if (!detail) return;
-  adsBlocked += 1;
+/**
+ * Fired by the vendored engine (via a `twitchshield:blocked` window event) each time it
+ * detects a stitched ad and swaps to a clean stream — a real block, not a DOM guess.
+ */
+function onAdBlocked(): void {
   muteThroughAd();
-  record("ad_ui_signal_detected", `Ad blocked at stream level (${detail.type ?? "unknown"}). Total this session: ${adsBlocked}.`);
+  chrome.runtime.sendMessage({ action: "adBlocked", channel, pageCategory }).catch(() => undefined);
 }
 
-async function startObservation(): Promise<void> {
-  // Install the stream-level ad-block engine as early as possible, before the
-  // Twitch player worker is created. Gating happens via the control attribute.
-  injectAdBlockEngine();
-  window.addEventListener("twitchshield:ad", onAdEvent);
-
+async function start(): Promise<void> {
   settings = await TwitchShieldStorage.getSettings();
   derivePageContext();
-  applyBlockingState();
-  if (observationDisabled()) {
-    if (channel) record("extension_disabled_on_channel", "Observation disabled for this channel.");
+
+  window.addEventListener("twitchshield:blocked", onAdBlocked);
+
+  if (blockingDisabled()) {
+    if (channel) record("extension_disabled_on_channel", "Ad blocking disabled for this channel.");
     return;
   }
-  record("page_loaded", "Twitch page observation started.");
+
+  // Inject the stream-level ad-block engine. document.readyState is typically
+  // "loading" here (document_start), so this runs before the player initializes.
+  injectAdBlockEngine();
+  record("page_loaded", "TwitchShield active on this page.");
   inspectPage();
   new MutationObserver(inspectPage).observe(document.documentElement, { childList: true, subtree: true });
 }
 
 chrome.runtime.onMessage.addListener((request) => {
   if (request.action === "syncSettings") {
-    const wasObserving = settings.enabled && settings.diagnosticMode;
     settings = request.settings;
     derivePageContext();
-    applyBlockingState();
-    if (wasObserving && observationDisabled() && channel) {
-      record("extension_disabled_on_channel", "Observation disabled for this channel.");
+    if (!blockingDisabled()) {
+      injectAdBlockEngine();
+      inspectPage();
     }
-    inspectPage();
   }
 });
 
-void startObservation();
+void start();

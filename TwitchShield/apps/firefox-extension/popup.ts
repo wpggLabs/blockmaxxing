@@ -113,8 +113,10 @@ function resolveCurrentChannel(): Promise<void> {
 }
 
 async function loadStats(): Promise<void> {
-  const diagnostics = await TwitchShieldStorage.getDiagnostics();
-  const adsRemoved = diagnostics.filter((event) => event.eventType === "ad_ui_signal_detected").length;
+  const [diagnostics, adsRemoved] = await Promise.all([
+    TwitchShieldStorage.getDiagnostics(),
+    TwitchShieldStorage.getAdsBlocked()
+  ]);
   blockedCount.textContent = String(adsRemoved);
 
   logCountLabel.textContent = diagnostics.length ? `${diagnostics.length} events` : "0 events";
@@ -122,7 +124,7 @@ async function loadStats(): Promise<void> {
   if (diagnostics.length === 0) {
     const empty = document.createElement("div");
     empty.className = "log-empty";
-    empty.textContent = "Enable diagnostics in the dashboard to see activity";
+    empty.textContent = "Activity will appear here as you watch Twitch";
     logStream.appendChild(empty);
     return;
   }

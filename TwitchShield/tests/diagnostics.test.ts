@@ -26,8 +26,16 @@ const safeEvent: DiagnosticEventInput = {
 
 beforeEach(() => local.clear());
 
-test("diagnostics are disabled by default", async () => {
-  assert.equal(DEFAULT_SETTINGS.diagnosticMode, false);
+test("diagnostics record by default and stay on-device", async () => {
+  assert.equal(DEFAULT_SETTINGS.diagnosticMode, true);
+  await TwitchShieldStorage.saveSettings({ ...DEFAULT_SETTINGS });
+  const event = await TwitchShieldStorage.appendDiagnostic(safeEvent);
+  assert.notEqual(event, null);
+  assert.equal((await TwitchShieldStorage.getDiagnostics()).length, 1);
+});
+
+test("diagnostics can be turned off", async () => {
+  await TwitchShieldStorage.saveSettings({ ...DEFAULT_SETTINGS, diagnosticMode: false });
   assert.equal(await TwitchShieldStorage.appendDiagnostic(safeEvent), null);
   assert.deepEqual(await TwitchShieldStorage.getDiagnostics(), []);
 });

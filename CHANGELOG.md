@@ -1,15 +1,43 @@
 # Changelog
 
-All notable changes to TwitchShield are documented here.
+All notable changes to Blockmaxxing are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **Renamed the extension to Blockmaxxing** to avoid using the Twitch trademark in the
+  product name (shown in stores as "Blockmaxxing — Ad Blocker for Twitch").
+- New app icon (purple shield + check), replacing the previous placeholder art.
+
+### Added
+
+- **Toolbar badge counter** showing the number of ads blocked on the current tab
+  (uBlock-style), reset on navigation.
+
+## [1.0.1] - 2026-07-03
+
+### Changed
+
+- **Replaced the ad-block engine** with the maintained, MIT-licensed
+  [TwitchAdSolutions](https://github.com/pixeltris/TwitchAdSolutions) (video-swap-new)
+  engine, vendored with attribution. The previous in-house engine detected ads but did
+  not reliably remove them; the vendored engine does proper segment-level stream swapping.
+- Ad blocking and the on-device activity log are now **enabled by default**, so the
+  extension works immediately after install.
+
+### Fixed
+
+- The blocked-ad counter now increments only on **real** stream-level blocks (via a
+  `twitchshield:blocked` event from the engine) instead of transient DOM ad markers, so
+  it no longer over-counts while an ad is on screen.
+
 ## [1.0.0] - 2026-07-03
 
-First public release: TwitchShield becomes a working, privacy-first Twitch ad blocker
+First public release: Blockmaxxing becomes a working, privacy-first Twitch ad blocker
 for Chrome and Firefox.
 
 ### Added
@@ -43,5 +71,6 @@ for Chrome and Firefox.
 - Two floating-promise bugs in the background worker and popup, surfaced by the new
   `no-floating-promises` rule.
 
-[Unreleased]: https://github.com/wpggLabs/TwitchShield/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/wpggLabs/TwitchShield/releases/tag/v1.0.0
+[Unreleased]: https://github.com/wpggLabs/Blockmaxxing/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/wpggLabs/Blockmaxxing/compare/v1.0.0...v1.0.1
+[1.0.0]: https://github.com/wpggLabs/Blockmaxxing/releases/tag/v1.0.0

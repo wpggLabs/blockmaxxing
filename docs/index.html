@@ -3,24 +3,24 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>TwitchShield — block Twitch ads, privately</title>
+    <title>Blockmaxxing — block Twitch ads, privately</title>
     <meta
       name="description"
       content="Local-first browser extension that removes stream-level (SSAI) Twitch ads. Chrome & Firefox, no backend, no telemetry, open source."
     />
-    <meta property="og:title" content="TwitchShield" />
+    <meta property="og:title" content="Blockmaxxing" />
     <meta
       property="og:description"
       content="Block Twitch ads locally in your browser. Chrome & Firefox, no backend, no telemetry, open source."
     />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://wpgglabs.github.io/TwitchShield/" />
+    <meta property="og:url" content="https://wpgglabs.github.io/Blockmaxxing/" />
     <meta
       property="og:image"
-      content="https://raw.githubusercontent.com/wpggLabs/TwitchShield/main/TwitchShield/assets/store/promo-tile.svg"
+      content="https://raw.githubusercontent.com/wpggLabs/Blockmaxxing/main/TwitchShield/assets/store/promo-tile.svg"
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="TwitchShield — block Twitch ads, privately" />
+    <meta name="twitter:title" content="Blockmaxxing — block Twitch ads, privately" />
     <meta
       name="twitter:description"
       content="Local-first Chrome & Firefox extension that removes stream-level Twitch ads. No backend, no telemetry."
@@ -127,7 +127,7 @@
           <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
           <path d="M9 12l2 2 4-4" />
         </svg>
-        <h1 class="logo">Twitch<span class="grad">Shield</span></h1>
+        <h1 class="logo">Block<span class="grad">maxxing</span></h1>
         <p class="tagline">
           Watch Twitch <strong>without the ads</strong> — a local-first extension that removes
           stream-level ads directly in your browser.
@@ -141,13 +141,13 @@
           <span class="badge">MIT</span>
         </div>
         <div class="cta">
-          <a class="btn primary" href="https://github.com/wpggLabs/TwitchShield/releases">⬇ Download</a>
-          <a class="btn ghost" href="https://github.com/wpggLabs/TwitchShield">View on GitHub</a>
+          <a class="btn primary" href="https://github.com/wpggLabs/Blockmaxxing/releases">⬇ Download</a>
+          <a class="btn ghost" href="https://github.com/wpggLabs/Blockmaxxing">View on GitHub</a>
         </div>
         <img
           class="shot"
-          src="https://raw.githubusercontent.com/wpggLabs/TwitchShield/main/TwitchShield/assets/store/promo-tile.svg"
-          alt="TwitchShield — block Twitch ads, privately"
+          src="https://raw.githubusercontent.com/wpggLabs/Blockmaxxing/main/TwitchShield/assets/store/promo-tile.svg"
+          alt="Blockmaxxing — block Twitch ads, privately"
         />
       </div>
     </header>
@@ -183,10 +183,9 @@
         <h2>How it works</h2>
         <table>
           <tr><th>Layer</th><th>Responsibility</th></tr>
-          <tr><td><code>adblock.ts</code></td><td>Wraps <code>window.Worker</code> so the ad-block payload loads into the player's HLS worker before it starts.</td></tr>
-          <tr><td><code>adblock-worker.ts</code></td><td>Runs inside the worker: detects stitched ad markers in each playlist and substitutes an ad-free one.</td></tr>
-          <tr><td><code>adblock-config.ts</code></td><td>The single patchable ruleset — client id, ad markers, player types, token hash.</td></tr>
-          <tr><td><code>content.ts</code></td><td>Injects the engine at <code>document_start</code> and applies the whitelist / on-off state.</td></tr>
+          <tr><td><code>vendor engine</code></td><td>Hooks the player's HLS worker, detects stitched ad segments, and swaps to a clean backup stream. Vendored from the MIT-licensed TwitchAdSolutions project.</td></tr>
+          <tr><td><code>content.ts</code></td><td>Injects the engine at <code>document_start</code> when enabled and the channel is not whitelisted, and counts real block events.</td></tr>
+          <tr><td><code>background.ts</code></td><td>Persists settings and the blocked-ad counter, and syncs changes to open tabs.</td></tr>
         </table>
       </div>
     </section>
@@ -197,7 +196,7 @@
         <p class="note">
           No Twitch ad blocker is perfect. Twitch stitches ads into the video stream and actively
           changes how it works, so any blocker — this one included — will occasionally let an ad
-          through until it is updated. TwitchShield blocks the large majority of ads and is designed
+          through until it is updated. Blockmaxxing blocks the large majority of ads and is designed
           to be easy to patch. It does not modify your account or act on your behalf beyond loading
           an ad-free stream.
         </p>

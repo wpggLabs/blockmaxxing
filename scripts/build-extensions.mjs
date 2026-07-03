@@ -7,13 +7,12 @@ const targets = ["chromium", "firefox"];
 
 export async function buildExtension(target) {
   if (!targets.includes(target)) throw new Error(`Unknown target: ${target}`);
-  await import(`${pathToFileURL(resolve("scripts/generate-icons.mjs")).href}?t=${Date.now()}`);
   const source = resolve(`TwitchShield/apps/${target}-extension`);
   const output = resolve(`build/${target}`);
   await rm(output, { force: true, recursive: true });
   await mkdir(resolve(output, "icons"), { recursive: true });
 
-  for (const name of ["background", "content", "adblock", "popup", "options"]) {
+  for (const name of ["background", "content", "popup", "options"]) {
     await build({
       entryPoints: [resolve(source, `${name}.ts`)],
       outfile: resolve(output, `${name}.js`),
@@ -30,6 +29,7 @@ export async function buildExtension(target) {
     await cp(resolve(source, name), resolve(output, name));
   }
   await cp(resolve("TwitchShield/assets/icons"), resolve(output, "icons"), { recursive: true });
+  await cp(resolve(source, "vendor"), resolve(output, "vendor"), { recursive: true });
   JSON.parse(await readFile(resolve(output, "manifest.json"), "utf8"));
   console.log(`Built ${target}: ${output}`);
 }

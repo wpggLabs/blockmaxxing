@@ -51,5 +51,5 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
   autoRecoveryEnabled: false,
   muteDuringAds: false,
   lowQualityDuringAds: false,
-  diagnosticMode: false
+  diagnosticMode: true
 };

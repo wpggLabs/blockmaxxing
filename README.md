@@ -1,19 +1,19 @@
 <div align="center">
 
-<img src="TwitchShield/assets/icons/icon128.png" alt="TwitchShield" width="96" height="96" />
+<img src="TwitchShield/assets/icons/icon128.png" alt="Blockmaxxing" width="96" height="96" />
 
-# TwitchShield
+# Blockmaxxing
 
 #### Block Twitch ads — locally, privately, in Chrome & Firefox.
 
-[![CI](https://github.com/wpggLabs/TwitchShield/actions/workflows/ci.yml/badge.svg)](https://github.com/wpggLabs/TwitchShield/actions/workflows/ci.yml)
-[![Website](https://img.shields.io/badge/site-live-3ecf8e?style=flat-square)](https://wpgglabs.github.io/TwitchShield/)
+[![CI](https://github.com/wpggLabs/Blockmaxxing/actions/workflows/ci.yml/badge.svg)](https://github.com/wpggLabs/Blockmaxxing/actions/workflows/ci.yml)
+[![Website](https://img.shields.io/badge/site-live-3ecf8e?style=flat-square)](https://wpgglabs.github.io/Blockmaxxing/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-9146ff?style=flat-square)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white&style=flat-square)](https://www.typescriptlang.org/)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-1a73e8?style=flat-square)](https://developer.chrome.com/docs/extensions/mv3/intro/)
 [![Local-first](https://img.shields.io/badge/Local--first-✓-22A06B?style=flat-square)](#privacy)
 
-<img src="TwitchShield/assets/store/promo-tile.svg" alt="TwitchShield — block Twitch ads, privately" width="520" />
+<img src="TwitchShield/assets/store/promo-tile.svg" alt="Blockmaxxing — block Twitch ads, privately" width="520" />
 
 <br /><br />
 
@@ -33,7 +33,7 @@
 ## Overview
 
 Twitch inserts ads directly into the video stream (server-side ad insertion, "SSAI"),
-so the classic "block the ad request" approach does not work. TwitchShield runs inside
+so the classic "block the ad request" approach does not work. Blockmaxxing runs inside
 the Twitch player's media worker, inspects each HLS playlist, and transparently swaps
 ad-stitched segments for an ad-free stream requested with a player type that Twitch does
 not serve mid-rolls to.
@@ -43,7 +43,7 @@ Twitch's own APIs, stores no personal data, and ships no analytics or remote cod
 
 > **Honest expectations.** No Twitch ad blocker is perfect. Twitch changes its ad
 > delivery frequently, so any blocker will occasionally let an ad through until it is
-> updated. TwitchShield blocks the large majority of ads and is built to be easy to
+> updated. Blockmaxxing blocks the large majority of ads and is built to be easy to
 > patch. See [Limitations](#limitations).
 
 ## Features
@@ -72,19 +72,22 @@ Then load the unpacked build:
 ### Packaged archives
 
 ```bash
-npm run pack:chromium   # -> artifacts/twitchshield-chromium.zip
-npm run pack:firefox    # -> artifacts/twitchshield-firefox.zip
+npm run pack:chromium   # -> artifacts/blockmaxxing-chromium.zip
+npm run pack:firefox    # -> artifacts/blockmaxxing-firefox.zip
 ```
 
 ## How it works
 
 | Layer | Responsibility |
 | --- | --- |
-| `adblock.ts` (MAIN world) | Wraps `window.Worker` so the ad-block payload is injected into the Twitch player's HLS worker before it starts. |
-| `adblock-worker.ts` | Runs inside the worker: detects stitched ad markers in each `.m3u8` playlist and substitutes an ad-free playlist. |
-| `adblock-config.ts` | The single patchable ruleset — client id, ad markers, player types, token hash. |
-| `content.ts` | Injects the engine at `document_start`, applies the whitelist/on-off state, records blocked ads as diagnostics. |
+| `vendor/twitch-adblock-engine.js` | The ad-block engine — hooks the Twitch player's HLS worker, detects stitched ad segments, and swaps to a clean backup stream. Vendored from [TwitchAdSolutions](https://github.com/pixeltris/TwitchAdSolutions) (video-swap-new), MIT-licensed. |
+| `content.ts` | Injects the engine at `document_start` when ad blocking is enabled and the channel is not whitelisted, and counts real block events. |
+| `background.ts` | Persists settings + the blocked-ad counter and fans setting changes out to open tabs. |
 | `packages/core` | Shared, framework-free logic (settings, storage, privacy rules) used by both browser targets. |
+
+Blockmaxxing stands on the shoulders of the open-source Twitch-adblock community — the
+engine is the well-maintained [TwitchAdSolutions](https://github.com/pixeltris/TwitchAdSolutions)
+script (the same core VAFT and PurpleAdblock build on), vendored with its MIT license.
 
 ## Development
 
@@ -100,11 +103,15 @@ CI runs the full suite on every push and pull request.
 
 ## Keeping it working
 
-When Twitch changes its ad delivery, the fix is almost always a one-file edit to
-[`TwitchShield/packages/core/src/adblock-config.ts`](TwitchShield/packages/core/src/adblock-config.ts) —
-the client id, ad markers, player types, and access-token hash all live there behind a
-`signatureVersion`. No logic changes, no remote config fetch. Bump the version, rebuild,
-and ship a release. To verify against a live channel:
+When Twitch changes its ad delivery, refresh the vendored engine from upstream:
+
+```bash
+curl -sL https://github.com/pixeltris/TwitchAdSolutions/raw/master/video-swap-new/video-swap-new.user.js \
+  -o TwitchShield/apps/chromium-extension/vendor/twitch-adblock-engine.js
+# re-apply the small header/hook (see the file banner), copy to the firefox app, rebuild
+```
+
+To verify against a live channel:
 
 ```bash
 RUN_LIVE=1 TWITCH_CHANNEL=<channel> npm run test:live:adblock
@@ -119,7 +126,8 @@ RUN_LIVE=1 TWITCH_CHANNEL=<channel> npm run test:live:adblock
 ## Privacy
 
 - No cookies, tokens, headers, full URLs, account data, chat, or page snapshots are ever stored.
-- Diagnostics are **off by default**, capped locally, and never leave your device.
+- The on-device activity log is **local-only**, capped, clearable, and never leaves your device — the extension has no backend or telemetry.
+- Network requests go only to Twitch's own APIs (`gql.twitch.tv`, `usher.ttvnw.net`).
 - Host permissions are limited to `*://*.twitch.tv/*`.
 
 ## License

@@ -77,13 +77,19 @@ test("Chromium loads the extension and records only opt-in controlled player eve
 
     await options.locator("#btn-diagnostics-toggle").click();
     await expect(options.locator("#btn-diagnostics-toggle")).toHaveText("Disabled");
-    const countBefore = enabledLogs.diagnostics.length;
+    // Let the disabled setting propagate to the content script and any pending
+    // UI-change timers flush, then take the baseline count fresh from storage.
+    await fixture.waitForTimeout(800);
+    const getDiagnosticsCount = async (): Promise<number> => {
+      const result = await options.evaluate(async () => await chrome.storage.local.get("diagnostics") as {
+        diagnostics?: Array<{ eventType: string }>;
+      });
+      return result.diagnostics?.length ?? 0;
+    };
+    const countBefore = await getDiagnosticsCount();
     await fixture.locator("video").evaluate((video) => video.dispatchEvent(new Event("pause")));
-    await fixture.waitForTimeout(250);
-    const disabledLogs = await options.evaluate(async () => await chrome.storage.local.get("diagnostics") as {
-      diagnostics: Array<{ eventType: string }>;
-    });
-    expect(disabledLogs.diagnostics.length).toBe(countBefore);
+    await fixture.waitForTimeout(400);
+    expect(await getDiagnosticsCount()).toBe(countBefore);
   } finally {
     await context.close();
     await rm(profile, { force: true, recursive: true });

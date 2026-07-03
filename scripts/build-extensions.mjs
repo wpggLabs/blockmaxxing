@@ -13,7 +13,7 @@ export async function buildExtension(target) {
   await rm(output, { force: true, recursive: true });
   await mkdir(resolve(output, "icons"), { recursive: true });
 
-  for (const name of ["background", "content", "popup", "options"]) {
+  for (const name of ["background", "content", "adblock", "popup", "options"]) {
     await build({
       entryPoints: [resolve(source, `${name}.ts`)],
       outfile: resolve(output, `${name}.js`),
@@ -21,6 +21,7 @@ export async function buildExtension(target) {
       format: "iife",
       platform: "browser",
       target: target === "firefox" ? "firefox100" : "chrome109",
+      define: { __BROWSER_TARGET__: JSON.stringify(target) },
       legalComments: "none"
     });
   }

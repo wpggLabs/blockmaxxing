@@ -1,139 +1,166 @@
 import { TwitchShieldStorage } from "../../packages/core/src/storage.js";
-import { ExtensionSettings, DEFAULT_SETTINGS } from "../../packages/core/src/types.js";
+import { isObservationDisabled } from "../../packages/core/src/observation.js";
+import {
+  BrowserTarget,
+  DiagnosticEventInput,
+  DiagnosticEventType,
+  ExtensionSettings,
+  PageCategory
+} from "../../packages/core/src/types.js";
 
-/**
- * TwitchShield - Firefox Content Script
- */
+declare const __BROWSER_TARGET__: BrowserTarget;
 
-let settings: ExtensionSettings = DEFAULT_SETTINGS;
-let activeChannel = "unknown";
-let isAdActive = false;
-let originalVolume = 0.5;
+let settings: ExtensionSettings;
+let pageCategory: PageCategory = "unknown";
+let channel: string | undefined;
+let observedVideo: HTMLVideoElement | null = null;
+let stalledAt: number | null = null;
+let playerFound = false;
+let adSignalPresent = false;
+let mutationTimer: number | undefined;
+let adsBlocked = 0;
 
-async function initContentScript() {
-  settings = await TwitchShieldStorage.getSettings();
-  resolveChannelName();
-  setupObserver();
-  setupRecoveryLoop();
-  injectMainWorldIntercept();
-  sendLog("method_attempted", "TwitchShield monitors launched in Firefox context.");
-}
-
-function resolveChannelName() {
-  const path = window.location.pathname;
-  const parts = path.split("/").filter((p) => p.length > 0);
-  if (parts.length > 0 && !["directory", "videos", "u", "search", "moderator", "popout"].includes(parts[0])) {
-    activeChannel = parts[0].toLowerCase();
+function injectAdBlockEngine(): void {
+  try {
+    const script = document.createElement("script");
+    script.src = chrome.runtime.getURL("adblock.js");
+    script.type = "text/javascript";
+    script.dataset.twitchshield = "engine";
+    (document.head || document.documentElement).appendChild(script);
+    script.addEventListener("load", () => script.remove());
+  } catch {
+    // Injection is best-effort; observation still functions without it.
   }
 }
 
-function sendLog(eventType: string, details: string, duration?: number) {
-  if (!settings.enabled || !settings.diagnosticMode) return;
-  
-  chrome.runtime.sendMessage({
-    action: "logEvent",
-    channel: activeChannel,
+function applyBlockingState(): void {
+  const disabled = isObservationDisabled(settings, channel);
+  document.documentElement.setAttribute("data-twitchshield-block", disabled ? "off" : "on");
+}
+
+function derivePageContext(): void {
+  const parts = location.pathname.split("/").filter(Boolean);
+  pageCategory = location.hostname === "clips.twitch.tv"
+    ? "clip"
+    : parts[0] === "videos" || parts[1] === "videos"
+      ? "VOD"
+      : parts.length === 1
+        ? "live"
+        : "unknown";
+  channel = pageCategory === "live" && /^[a-z0-9_]{1,25}$/i.test(parts[0] || "")
+    ? parts[0].toLowerCase()
+    : pageCategory === "VOD" && parts[1] === "videos" && /^[a-z0-9_]{1,25}$/i.test(parts[0])
+      ? parts[0].toLowerCase()
+      : undefined;
+}
+
+function record(eventType: DiagnosticEventType, status: string, duration?: number): void {
+  if (!settings.diagnosticMode) return;
+  const event: DiagnosticEventInput = {
     eventType,
-    details,
+    browserTarget: __BROWSER_TARGET__,
+    pageCategory,
+    channel,
+    status,
     duration
-  }, () => {
-    if (chrome.runtime.lastError) {
-      // Background worker inactive
+  };
+  chrome.runtime.sendMessage({ action: "recordDiagnostic", event }).catch(() => undefined);
+}
+
+function observationDisabled(): boolean {
+  return isObservationDisabled(settings, channel);
+}
+
+function bindVideo(video: HTMLVideoElement): void {
+  if (video === observedVideo) return;
+  observedVideo = video;
+  playerFound = true;
+  record("player_found", "HTML video player found.");
+  video.addEventListener("playing", () => {
+    stalledAt = null;
+    record("video_playing", "Video entered playing state.");
+  });
+  video.addEventListener("pause", () => record("video_paused", "Video entered paused state."));
+  video.addEventListener("stalled", () => {
+    stalledAt = performance.now();
+    record("video_stalled", "Video reported a stalled state.");
+    record("recovery_candidate_detected", "A stalled player may require user recovery.");
+  });
+  video.addEventListener("error", () => record("playback_error", "Video element reported a playback error."));
+  video.addEventListener("canplay", () => {
+    if (stalledAt !== null) {
+      record("video_playing", "Video became playable after a stall.", performance.now() - stalledAt);
+      stalledAt = null;
     }
   });
 }
 
-function setupObserver() {
-  const observer = new MutationObserver(() => {
-    if (!settings.enabled) return;
-    if (settings.whitelist.map(c => c.toLowerCase()).includes(activeChannel)) return;
+function inspectPage(): void {
+  if (observationDisabled()) return;
+  const video = document.querySelector("video");
+  if (video instanceof HTMLVideoElement) bindVideo(video);
 
-    const videoElement = document.querySelector("video");
-    if (!videoElement) return;
+  const adSignal = Boolean(document.querySelector(
+    '[data-a-target="video-ad-label"], [data-a-target="video-ad-countdown"], [data-a-target="player-overlay-advertisement"]'
+  ));
+  if (adSignal && !adSignalPresent) record("ad_ui_signal_detected", "Known Twitch ad UI marker became visible.");
+  adSignalPresent = adSignal;
 
-    const adIndicator = document.querySelector('[data-a-target="video-ad-label"], [data-a-target="player-overlay-advertisement"]');
-    
-    if (adIndicator && !isAdActive) {
-      isAdActive = true;
-      originalVolume = videoElement.volume;
-      sendLog("ad_detected", "Commercial block detected on Firefox stream tab.");
-
-      if (settings.muteDuringAds) {
-        videoElement.muted = true;
-        sendLog("method_attempted", "Auto-muted audio stream to prevent commercial noise.");
-      }
-    } else if (!adIndicator && isAdActive) {
-      isAdActive = false;
-      if (settings.muteDuringAds && videoElement.muted) {
-        videoElement.muted = false;
-        videoElement.volume = originalVolume;
-        sendLog("success", "Commercial block completed. Restored volume levels.");
-      }
-    }
-  });
-
-  observer.observe(document.documentElement, {
-    childList: true,
-    subtree: true
-  });
+  if (playerFound) {
+    window.clearTimeout(mutationTimer);
+    mutationTimer = window.setTimeout(() => record("player_ui_changed", "Player UI structure changed."), 500);
+  }
 }
 
-function setupRecoveryLoop() {
-  setInterval(() => {
-    if (!settings.enabled || !settings.autoRecoveryEnabled) return;
+let muteRestoreTimer: number | undefined;
 
-    const videoElement = document.querySelector("video");
-    if (!videoElement) return;
-
-    if (videoElement.readyState < 2 && !videoElement.paused && isAdActive) {
-      sendLog("playback_stalled", "Twitch stream player stalled during ad; requesting restoration feed.");
-      const prevSrc = videoElement.src;
-      videoElement.src = "";
-      videoElement.load();
-      setTimeout(() => {
-        videoElement.src = prevSrc;
-        videoElement.play().then(() => {
-          sendLog("recovery_action", "Firefox playback stream reloaded successfully.");
-        }).catch(() => {
-          sendLog("failure", "Failed to force restart Firefox play engine.");
-        });
-      }, 500);
-    }
+function muteThroughAd(): void {
+  if (!settings.muteDuringAds || !observedVideo) return;
+  const previouslyMuted = observedVideo.muted;
+  observedVideo.muted = true;
+  window.clearTimeout(muteRestoreTimer);
+  muteRestoreTimer = window.setTimeout(() => {
+    if (observedVideo && !previouslyMuted) observedVideo.muted = false;
   }, 4000);
 }
 
-function injectMainWorldIntercept() {
-  try {
-    const script = document.createElement("script");
-    script.textContent = `
-      (function() {
-        const originFetch = window.fetch;
-        window.fetch = async function(...args) {
-          const url = typeof args[0] === 'string' ? args[0] : args[0].url;
-          if (url && url.includes('usher.ttvnw.net/api/channel/hls/')) {
-            const cleanUrl = url.replace(/&ad_support=true/, '&ad_support=false&player_banner=false');
-            if (args[0].url) args[0].url = cleanUrl;
-            else args[0] = cleanUrl;
-          }
-          return originFetch.apply(this, args);
-        };
-      })();
-    `;
-    (document.head || document.documentElement).appendChild(script);
-    script.remove();
-  } catch (e) {
-    console.error("TwitchShield Firefox intercept inject error:", e);
+function onAdEvent(event: Event): void {
+  const detail = (event as CustomEvent).detail as { type?: string } | undefined;
+  if (!detail) return;
+  adsBlocked += 1;
+  muteThroughAd();
+  record("ad_ui_signal_detected", `Ad blocked at stream level (${detail.type ?? "unknown"}). Total this session: ${adsBlocked}.`);
+}
+
+async function startObservation(): Promise<void> {
+  // Install the stream-level ad-block engine as early as possible, before the
+  // Twitch player worker is created. Gating happens via the control attribute.
+  injectAdBlockEngine();
+  window.addEventListener("twitchshield:ad", onAdEvent);
+
+  settings = await TwitchShieldStorage.getSettings();
+  derivePageContext();
+  applyBlockingState();
+  if (observationDisabled()) {
+    if (channel) record("extension_disabled_on_channel", "Observation disabled for this channel.");
+    return;
   }
+  record("page_loaded", "Twitch page observation started.");
+  inspectPage();
+  new MutationObserver(inspectPage).observe(document.documentElement, { childList: true, subtree: true });
 }
 
 chrome.runtime.onMessage.addListener((request) => {
   if (request.action === "syncSettings") {
+    const wasObserving = settings.enabled && settings.diagnosticMode;
     settings = request.settings;
-    resolveChannelName();
+    derivePageContext();
+    applyBlockingState();
+    if (wasObserving && observationDisabled() && channel) {
+      record("extension_disabled_on_channel", "Observation disabled for this channel.");
+    }
+    inspectPage();
   }
 });
 
-initContentScript();
-window.addEventListener("navigation", () => {
-  resolveChannelName();
-});
+void startObservation();

@@ -16,6 +16,9 @@ function collectManifestFiles(manifest) {
   for (const icon of Object.values(manifest.action?.default_icon ?? {})) files.add(icon);
   if (manifest.options_ui?.page) files.add(manifest.options_ui.page);
   for (const icon of Object.values(manifest.icons ?? {})) files.add(icon);
+  for (const entry of manifest.web_accessible_resources ?? []) {
+    for (const resource of entry.resources ?? []) files.add(resource);
+  }
   return files;
 }
 

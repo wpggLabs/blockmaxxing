@@ -6,3 +6,7 @@ test-results/
 coverage/
 .DS_Store
 *.log
+
+# Local-only AI/agent working notes (never published)
+CLAUDE.md
+claude-audit.md

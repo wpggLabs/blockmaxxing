@@ -3,19 +3,26 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "clean": "node scripts/clean.mjs",
-    "lint": "tsc --noEmit",
-    "typecheck": "npm run lint",
+    "lint": "npm run lint:types && npm run lint:style",
+    "lint:types": "tsc --noEmit",
+    "lint:style": "eslint \"TwitchShield/**/*.ts\"",
+    "typecheck": "npm run lint:types",
     "build:chromium": "node scripts/build-extensions.mjs chromium",
     "build:firefox": "node scripts/build-extensions.mjs firefox",
     "extension:build": "node scripts/build-extensions.mjs all",
     "pack:chromium": "node scripts/package-extension.mjs chromium",
     "pack:firefox": "node scripts/package-extension.mjs firefox",
     "test": "npm run test:unit && npm run test:integrity",
-    "test:unit": "tsx --test TwitchShield/tests/simulation.test.ts",
+    "test:unit": "tsx --test TwitchShield/tests/diagnostics.test.ts",
     "test:integrity": "node --test TwitchShield/tests/build-integrity.test.mjs",
     "test:smoke:chromium": "playwright test TwitchShield/tests/browser-smoke.test.ts",
+    "test:live:adblock": "playwright test TwitchShield/tests/live-adblock.test.ts",
+    "test:live:chromium": "node scripts/live-observation-chromium.mjs",
     "test:firefox:lint": "web-ext lint --source-dir build/firefox"
   },
   "devDependencies": {
@@ -23,8 +30,10 @@
     "@types/chrome": "^0.1.43",
     "archiver": "^7.0.1",
     "esbuild": "^0.25.0",
+    "eslint": "^9.39.4",
     "tsx": "^4.21.0",
     "typescript": "~5.8.2",
+    "typescript-eslint": "^8.62.1",
     "web-ext": "^8.9.0"
   }
 }

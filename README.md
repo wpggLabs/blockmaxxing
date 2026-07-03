@@ -7,6 +7,8 @@
 Removes stream-level (server-side) Twitch ads locally in your browser.
 No backend. No telemetry. No account access. Open source.
 
+[![CI](https://github.com/wpggLabs/TwitchShield/actions/workflows/ci.yml/badge.svg)](https://github.com/wpggLabs/TwitchShield/actions/workflows/ci.yml)
+
 [Website](https://wpgglabs.github.io/TwitchShield/) · [Install](#install) · [How it works](#how-it-works) · [Submitting to stores](docs/SUBMISSION.md)
 
 </div>
@@ -86,6 +88,14 @@ npm run test:firefox:lint # validate the Firefox build with web-ext
 - Effectiveness depends on Twitch's current ad delivery; expect occasional breakage until updated.
 - Brief buffering can occur at ad boundaries while the clean stream is fetched.
 - The access-token query hash and player-type values may need periodic updates.
+
+## Keeping it working
+
+When Twitch changes its ad delivery, the fix is almost always a one-file edit to
+[`TwitchShield/packages/core/src/adblock-config.ts`](TwitchShield/packages/core/src/adblock-config.ts) —
+the client id, ad markers, player types, and access-token hash all live there behind a
+`signatureVersion`. No logic changes, no remote config fetch. Bump the version, rebuild,
+and ship a release.
 
 ## Privacy
 

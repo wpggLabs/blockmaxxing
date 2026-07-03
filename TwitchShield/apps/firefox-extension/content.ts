@@ -112,10 +112,23 @@ function inspectPage(): void {
   }
 }
 
+let muteRestoreTimer: number | undefined;
+
+function muteThroughAd(): void {
+  if (!settings.muteDuringAds || !observedVideo) return;
+  const previouslyMuted = observedVideo.muted;
+  observedVideo.muted = true;
+  window.clearTimeout(muteRestoreTimer);
+  muteRestoreTimer = window.setTimeout(() => {
+    if (observedVideo && !previouslyMuted) observedVideo.muted = false;
+  }, 4000);
+}
+
 function onAdEvent(event: Event): void {
   const detail = (event as CustomEvent).detail as { type?: string } | undefined;
   if (!detail) return;
   adsBlocked += 1;
+  muteThroughAd();
   record("ad_ui_signal_detected", `Ad blocked at stream level (${detail.type ?? "unknown"}). Total this session: ${adsBlocked}.`);
 }
 

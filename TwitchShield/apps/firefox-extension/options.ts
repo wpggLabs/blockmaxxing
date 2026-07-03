@@ -7,6 +7,7 @@ let settings: ExtensionSettings = { ...DEFAULT_SETTINGS };
 
 const btnStatusToggle = document.getElementById("btn-status-toggle") as HTMLButtonElement;
 const btnDiagnosticsToggle = document.getElementById("btn-diagnostics-toggle") as HTMLButtonElement;
+const btnMuteToggle = document.getElementById("btn-mute-toggle") as HTMLButtonElement;
 const inputWhitelist = document.getElementById("input-whitelist") as HTMLInputElement;
 const btnAddWhitelist = document.getElementById("btn-add-whitelist") as HTMLButtonElement;
 const whitelistBox = document.getElementById("whitelist-box") as HTMLDivElement;
@@ -29,6 +30,10 @@ async function initOptions(): Promise<void> {
     settings.diagnosticMode = !settings.diagnosticMode;
     void saveAndPublish();
   });
+  btnMuteToggle.addEventListener("click", () => {
+    settings.muteDuringAds = !settings.muteDuringAds;
+    void saveAndPublish();
+  });
   btnAddWhitelist.addEventListener("click", addWhitelistChannel);
   inputWhitelist.addEventListener("keypress", (event) => {
     if (event.key === "Enter") addWhitelistChannel();
@@ -45,6 +50,9 @@ function renderSettings(): void {
   btnDiagnosticsToggle.textContent = settings.diagnosticMode ? "Enabled" : "Disabled";
   btnDiagnosticsToggle.style.color = settings.diagnosticMode ? "var(--accent-green)" : "var(--text-muted)";
   btnDiagnosticsToggle.style.borderColor = settings.diagnosticMode ? "var(--accent-green)" : "var(--border-color)";
+  btnMuteToggle.textContent = settings.muteDuringAds ? "Enabled" : "Disabled";
+  btnMuteToggle.style.color = settings.muteDuringAds ? "var(--accent-green)" : "var(--text-muted)";
+  btnMuteToggle.style.borderColor = settings.muteDuringAds ? "var(--accent-green)" : "var(--border-color)";
 }
 
 async function saveAndPublish(): Promise<void> {

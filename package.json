@@ -23,7 +23,8 @@
     "test:smoke:chromium": "playwright test TwitchShield/tests/browser-smoke.test.ts",
     "test:live:adblock": "playwright test TwitchShield/tests/live-adblock.test.ts",
     "test:live:chromium": "node scripts/live-observation-chromium.mjs",
-    "test:firefox:lint": "web-ext lint --source-dir build/firefox"
+    "test:firefox:lint": "web-ext lint --source-dir build/firefox",
+    "screenshots": "node scripts/capture-screenshots.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.53.0",

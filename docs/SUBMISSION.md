@@ -1,4 +1,4 @@
-# Submitting Blockmaxxing to the browser stores
+# Submitting blockmaxxing to the browser stores
 
 This guide covers publishing to the **Chrome Web Store** and **Firefox Add-ons (AMO)**.
 Both accept the same source; only the packaging and review flow differ.
@@ -46,7 +46,7 @@ npm run test:firefox:lint
 
 **Common rejection reasons to avoid**
 
-- Requesting broad host permissions — Blockmaxxing already scopes to Twitch only. ✔
+- Requesting broad host permissions — blockmaxxing already scopes to Twitch only. ✔
 - Remote code execution — the extension bundles all code; nothing is fetched and `eval`'d. ✔
 - Undisclosed data use — declare "no data collected". ✔
 
@@ -86,7 +86,7 @@ To distribute outside AMO, choose *On your own* during submission. Mozilla signs
 
 **Detailed description**
 
-> Blockmaxxing removes server-side-inserted (SSAI) ads from Twitch streams by
+> blockmaxxing removes server-side-inserted (SSAI) ads from Twitch streams by
 > intercepting the video playlist and swapping ad segments for an ad-free stream —
 > entirely on your device. No backend, no analytics, no account access.
 >

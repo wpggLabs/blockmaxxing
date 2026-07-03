@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Blockmaxxing are documented here.
+All notable changes to blockmaxxing are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -9,8 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Renamed the extension to Blockmaxxing** to avoid using the Twitch trademark in the
-  product name (shown in stores as "Blockmaxxing — Ad Blocker for Twitch").
+- **Renamed the extension to blockmaxxing** to avoid using the Twitch trademark in the
+  product name (shown in stores as "blockmaxxing — Ad Blocker for Twitch").
 - New app icon (purple shield + check), replacing the previous placeholder art.
 
 ### Added
@@ -37,7 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.0.0] - 2026-07-03
 
-First public release: Blockmaxxing becomes a working, privacy-first Twitch ad blocker
+First public release: blockmaxxing becomes a working, privacy-first Twitch ad blocker
 for Chrome and Firefox.
 
 ### Added
@@ -71,6 +71,6 @@ for Chrome and Firefox.
 - Two floating-promise bugs in the background worker and popup, surfaced by the new
   `no-floating-promises` rule.
 
-[Unreleased]: https://github.com/wpggLabs/Blockmaxxing/compare/v1.0.1...HEAD
-[1.0.1]: https://github.com/wpggLabs/Blockmaxxing/compare/v1.0.0...v1.0.1
-[1.0.0]: https://github.com/wpggLabs/Blockmaxxing/releases/tag/v1.0.0
+[Unreleased]: https://github.com/wpggLabs/blockmaxxing/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/wpggLabs/blockmaxxing/compare/v1.0.0...v1.0.1
+[1.0.0]: https://github.com/wpggLabs/blockmaxxing/releases/tag/v1.0.0

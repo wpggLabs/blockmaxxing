@@ -73,7 +73,7 @@ function composePopupPage(popupPngDataUrl) {
     .frame img{display:block;width:340px;border-radius:12px}
   </style></head><body>
     <div class="left">
-      <div class="kicker">Blockmaxxing</div>
+      <div class="kicker">blockmaxxing</div>
       <h1>Block Twitch ads <span class="g">with one click</span></h1>
       <p>Stream-level ad removal that runs entirely on your device.</p>
       <ul><li>No backend, no telemetry</li><li>Whitelist your favorite streamers</li><li>Chrome &amp; Firefox · open source</li></ul>

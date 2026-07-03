@@ -1,19 +1,19 @@
 <div align="center">
 
-<img src="TwitchShield/assets/icons/icon128.png" alt="Blockmaxxing" width="96" height="96" />
+<img src="TwitchShield/assets/icons/icon128.png" alt="blockmaxxing" width="96" height="96" />
 
-# Blockmaxxing
+# blockmaxxing
 
 #### Block Twitch ads — locally, privately, in Chrome & Firefox.
 
-[![CI](https://github.com/wpggLabs/Blockmaxxing/actions/workflows/ci.yml/badge.svg)](https://github.com/wpggLabs/Blockmaxxing/actions/workflows/ci.yml)
-[![Website](https://img.shields.io/badge/site-live-3ecf8e?style=flat-square)](https://wpgglabs.github.io/Blockmaxxing/)
+[![CI](https://github.com/wpggLabs/blockmaxxing/actions/workflows/ci.yml/badge.svg)](https://github.com/wpggLabs/blockmaxxing/actions/workflows/ci.yml)
+[![Website](https://img.shields.io/badge/site-live-3ecf8e?style=flat-square)](https://wpgglabs.github.io/blockmaxxing/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-9146ff?style=flat-square)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white&style=flat-square)](https://www.typescriptlang.org/)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-1a73e8?style=flat-square)](https://developer.chrome.com/docs/extensions/mv3/intro/)
 [![Local-first](https://img.shields.io/badge/Local--first-✓-22A06B?style=flat-square)](#privacy)
 
-<img src="TwitchShield/assets/store/promo-tile.svg" alt="Blockmaxxing — block Twitch ads, privately" width="520" />
+<img src="TwitchShield/assets/store/promo-tile.svg" alt="blockmaxxing — block Twitch ads, privately" width="520" />
 
 <br /><br />
 
@@ -33,7 +33,7 @@
 ## Overview
 
 Twitch inserts ads directly into the video stream (server-side ad insertion, "SSAI"),
-so the classic "block the ad request" approach does not work. Blockmaxxing runs inside
+so the classic "block the ad request" approach does not work. blockmaxxing runs inside
 the Twitch player's media worker, inspects each HLS playlist, and transparently swaps
 ad-stitched segments for an ad-free stream requested with a player type that Twitch does
 not serve mid-rolls to.
@@ -43,7 +43,7 @@ Twitch's own APIs, stores no personal data, and ships no analytics or remote cod
 
 > **Honest expectations.** No Twitch ad blocker is perfect. Twitch changes its ad
 > delivery frequently, so any blocker will occasionally let an ad through until it is
-> updated. Blockmaxxing blocks the large majority of ads and is built to be easy to
+> updated. blockmaxxing blocks the large majority of ads and is built to be easy to
 > patch. See [Limitations](#limitations).
 
 ## Features
@@ -85,7 +85,7 @@ npm run pack:firefox    # -> artifacts/blockmaxxing-firefox.zip
 | `background.ts` | Persists settings + the blocked-ad counter and fans setting changes out to open tabs. |
 | `packages/core` | Shared, framework-free logic (settings, storage, privacy rules) used by both browser targets. |
 
-Blockmaxxing stands on the shoulders of the open-source Twitch-adblock community — the
+blockmaxxing stands on the shoulders of the open-source Twitch-adblock community — the
 engine is the well-maintained [TwitchAdSolutions](https://github.com/pixeltris/TwitchAdSolutions)
 script (the same core VAFT and PurpleAdblock build on), vendored with its MIT license.
 

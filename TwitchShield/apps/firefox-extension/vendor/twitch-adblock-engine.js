@@ -1,7 +1,7 @@
 /*
- * TwitchShield ad-block engine.
+ * blockmaxxing ad-block engine.
  *
- * Vendored from TwitchAdSolutions (video-swap-new) by pixeltris, MIT-licensed:
+ * Vendored from TwitchAdSolutions (video-swap-new v1.55) by pixeltris, MIT-licensed:
  *   https://github.com/pixeltris/TwitchAdSolutions
  * See the vendor/NOTICE file for the upstream license.
  *

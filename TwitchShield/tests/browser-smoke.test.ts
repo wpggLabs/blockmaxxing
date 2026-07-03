@@ -27,12 +27,12 @@ test("Chromium loads the extension and records only opt-in controlled player eve
     const popup = await context.newPage();
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
     await expect(popup).toHaveTitle(/Blockmaxxing/i);
-    await expect(popup.locator("body")).toContainText("Blockmaxxing");
+    await expect(popup.locator("body")).toContainText("blockmaxxing");
 
     const options = await context.newPage();
     await options.goto(`chrome-extension://${extensionId}/options.html`);
     await expect(options).toHaveTitle(/Blockmaxxing/i);
-    await expect(options.locator("body")).toContainText("Blockmaxxing");
+    await expect(options.locator("body")).toContainText("blockmaxxing");
 
     // Diagnostics record by default, so the extension works out of the box.
     await expect(options.locator("#btn-diagnostics-toggle")).toHaveText("Enabled");

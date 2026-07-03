@@ -1,4 +1,4 @@
-# Blockmaxxing Extension Source
+# blockmaxxing Extension Source
 
 The repository-root `README.md` contains build, test, packaging, and side-loading instructions.
 

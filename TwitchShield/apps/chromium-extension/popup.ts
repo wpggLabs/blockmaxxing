@@ -78,7 +78,7 @@ async function toggleWhitelist(): Promise<void> {
 
 function openOptions(): void {
   if (chrome.runtime.openOptionsPage) {
-    chrome.runtime.openOptionsPage();
+    void chrome.runtime.openOptionsPage();
   } else {
     window.open(chrome.runtime.getURL("options.html"));
   }
@@ -86,7 +86,7 @@ function openOptions(): void {
 
 async function saveAndNotify(): Promise<void> {
   await TwitchShieldStorage.saveSettings(settings);
-  chrome.runtime.sendMessage({ action: "updateSettings", settings }, () => {
+  void chrome.runtime.sendMessage({ action: "updateSettings", settings }, () => {
     void chrome.runtime.lastError; // Background worker may be asleep; safe to ignore.
   });
 }

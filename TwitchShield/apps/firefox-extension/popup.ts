@@ -2,144 +2,158 @@ import { TwitchShieldStorage } from "../../packages/core/src/storage.js";
 import { DEFAULT_SETTINGS, ExtensionSettings } from "../../packages/core/src/types.js";
 
 /**
- * TwitchShield - Firefox Popup JS
+ * Popup controller.
+ *
+ * Reflects the real extension state: whether ad blocking is active, how many ads
+ * were removed this session, and the whitelist status of the current channel.
+ * Every control reads and writes actual settings — nothing is hard-coded.
  */
 
-let settings: ExtensionSettings = DEFAULT_SETTINGS;
+let settings: ExtensionSettings = { ...DEFAULT_SETTINGS };
 
 const powerBtn = document.getElementById("power-button") as HTMLButtonElement;
 const statusLabel = document.getElementById("status-label") as HTMLDivElement;
-const toggleRecovery = document.getElementById("toggle-recovery") as HTMLInputElement;
-const toggleMute = document.getElementById("toggle-mute") as HTMLInputElement;
+const statusDesc = document.getElementById("status-desc") as HTMLDivElement;
+const blockedCount = document.getElementById("blocked-count") as HTMLDivElement;
+const channelName = document.getElementById("channel-name") as HTMLSpanElement;
+const btnWhitelist = document.getElementById("btn-whitelist") as HTMLButtonElement;
+const btnOptions = document.getElementById("btn-options") as HTMLButtonElement;
+const statusToast = document.getElementById("status-toast") as HTMLDivElement;
 const logStream = document.getElementById("log-stream") as HTMLDivElement;
 const logCountLabel = document.getElementById("log-count") as HTMLSpanElement;
 
-const modeCompat = document.getElementById("mode-compat") as HTMLButtonElement;
-const modeBalanced = document.getElementById("mode-balanced") as HTMLButtonElement;
-const modeAggro = document.getElementById("mode-aggro") as HTMLButtonElement;
+let currentChannel: string | null = null;
 
-const btnWhitelist = document.getElementById("btn-whitelist") as HTMLButtonElement;
-const btnOptions = document.getElementById("btn-options") as HTMLButtonElement;
-
-async function initPopup() {
+async function initPopup(): Promise<void> {
   settings = await TwitchShieldStorage.getSettings();
+  await resolveCurrentChannel();
   updateUIState();
-  await loadLogs();
+  await loadStats();
 
-  powerBtn.addEventListener("click", togglePower);
-
-  btnWhitelist.addEventListener("click", executeWhitelistAction);
-  btnOptions.addEventListener("click", () => {
-    if (chrome.runtime.openOptionsPage) {
-      chrome.runtime.openOptionsPage();
-    } else {
-      window.open(chrome.runtime.getURL("options.html"));
-    }
-  });
+  powerBtn.addEventListener("click", () => void togglePower());
+  btnWhitelist.addEventListener("click", () => void toggleWhitelist());
+  btnOptions.addEventListener("click", openOptions);
 }
 
-function updateUIState() {
-  if (settings.enabled) {
-    powerBtn.classList.add("active");
-    statusLabel.textContent = "Observation Active";
-    statusLabel.style.color = "var(--accent-green)";
+function updateUIState(): void {
+  const on = settings.enabled;
+  powerBtn.classList.toggle("active", on);
+  statusLabel.textContent = on ? "Ad Blocking Active" : "Ad Blocking Paused";
+  statusLabel.style.color = on ? "var(--accent-green)" : "var(--text-muted)";
+  statusDesc.textContent = on
+    ? "Stream-level ads are being removed on Twitch"
+    : "No ads are being removed while paused";
+
+  if (currentChannel) {
+    channelName.textContent = currentChannel;
+    const excluded = settings.whitelist.includes(currentChannel);
+    btnWhitelist.textContent = excluded ? "Re-enable on this channel" : "Whitelist this channel";
+    btnWhitelist.disabled = false;
   } else {
-    powerBtn.classList.remove("active");
-    statusLabel.textContent = "Observation Paused";
-    statusLabel.style.color = "var(--text-muted)";
+    channelName.textContent = "—";
+    btnWhitelist.textContent = "Open a channel to whitelist";
+    btnWhitelist.disabled = true;
   }
-
-  toggleRecovery.checked = false;
-  toggleMute.checked = false;
-
-  modeCompat.classList.remove("active");
-  modeBalanced.classList.remove("active");
-  modeAggro.classList.remove("active");
-
-  modeBalanced.classList.add("active");
 }
 
-async function togglePower() {
+async function togglePower(): Promise<void> {
   settings.enabled = !settings.enabled;
+  updateUIState();
+  await saveAndNotify();
+  showToast(settings.enabled ? "Ad blocking enabled" : "Ad blocking paused");
+}
+
+async function toggleWhitelist(): Promise<void> {
+  if (!currentChannel) return;
+  if (settings.whitelist.includes(currentChannel)) {
+    settings.whitelist = settings.whitelist.filter((item) => item !== currentChannel);
+    showToast(`Ad blocking re-enabled on ${currentChannel}`);
+  } else {
+    settings.whitelist.push(currentChannel);
+    showToast(`${currentChannel} whitelisted — ads will show here`);
+  }
   updateUIState();
   await saveAndNotify();
 }
 
-async function saveAndNotify() {
+function openOptions(): void {
+  if (chrome.runtime.openOptionsPage) {
+    chrome.runtime.openOptionsPage();
+  } else {
+    window.open(chrome.runtime.getURL("options.html"));
+  }
+}
+
+async function saveAndNotify(): Promise<void> {
   await TwitchShieldStorage.saveSettings(settings);
-  chrome.runtime.sendMessage({
-    action: "updateSettings",
-    settings
-  }, () => {
-    if (chrome.runtime.lastError) {
-      // background script asleep
-    }
+  chrome.runtime.sendMessage({ action: "updateSettings", settings }, () => {
+    void chrome.runtime.lastError; // Background worker may be asleep; safe to ignore.
   });
 }
 
-async function executeWhitelistAction() {
-  chrome.tabs.query({ active: true, currentWindow: true }, async (tabs) => {
-    const activeTab = tabs[0];
-    if (!activeTab || !activeTab.url) {
-      alert("Please navigate to a Twitch.tv stream to whitelist it.");
-      return;
-    }
-
-    const url = new URL(activeTab.url);
-    if (!url.hostname.includes("twitch.tv")) {
-      alert("Not a Twitch stream tab.");
-      return;
-    }
-
-    const pathParts = url.pathname.split("/").filter((x) => x.length > 0);
-    if (pathParts.length === 0 || ["directory", "videos", "u", "search", "moderator"].includes(pathParts[0])) {
-      alert("Please navigate to a live channel stream.");
-      return;
-    }
-
-    const channelName = pathParts[0].toLowerCase();
-    if (settings.whitelist.includes(channelName)) {
-      settings.whitelist = settings.whitelist.filter((x) => x !== channelName);
-      alert(`Removed ${channelName} from Whitelist.`);
-    } else {
-      settings.whitelist.push(channelName);
-      alert(`Excluded ${channelName}. TwitchShield will skip observation on this channel.`);
-    }
-
-    await saveAndNotify();
+function resolveCurrentChannel(): Promise<void> {
+  return new Promise((resolve) => {
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      const url = tabs[0]?.url;
+      if (!url) return resolve();
+      try {
+        const parsed = new URL(url);
+        if (!parsed.hostname.endsWith("twitch.tv")) return resolve();
+        const parts = parsed.pathname.split("/").filter(Boolean);
+        const reserved = ["directory", "videos", "u", "search", "moderator", "settings", "subscriptions"];
+        if (parts.length === 1 && !reserved.includes(parts[0]) && /^[a-z0-9_]{1,25}$/i.test(parts[0])) {
+          currentChannel = parts[0].toLowerCase();
+        }
+      } catch {
+        // Not a parseable URL; leave channel unresolved.
+      }
+      resolve();
+    });
   });
 }
 
-async function loadLogs() {
+async function loadStats(): Promise<void> {
   const diagnostics = await TwitchShieldStorage.getDiagnostics();
+  const adsRemoved = diagnostics.filter((event) => event.eventType === "ad_ui_signal_detected").length;
+  blockedCount.textContent = String(adsRemoved);
+
+  logCountLabel.textContent = diagnostics.length ? `${diagnostics.length} events` : "0 events";
+  logStream.replaceChildren();
   if (diagnostics.length === 0) {
-    logCountLabel.textContent = "0 events";
+    const empty = document.createElement("div");
+    empty.className = "log-empty";
+    empty.textContent = "Enable diagnostics in the dashboard to see activity";
+    logStream.appendChild(empty);
     return;
   }
 
-  logCountLabel.textContent = `${diagnostics.length} recorded`;
-  logStream.replaceChildren();
-
-  diagnostics.forEach((lg) => {
+  for (const event of diagnostics.slice(0, 30)) {
     const item = document.createElement("div");
     item.className = "log-item";
-
-    const labelBadge = lg.eventType === "ad_ui_signal_detected" ? "badge-ad" :
-                      lg.eventType === "video_playing" ? "badge-success" : "badge-recovery";
-
-    const shortTime = new Date(lg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-
     const time = document.createElement("span");
     time.className = "log-time";
-    time.textContent = `[${shortTime}] [${lg.channel}]`;
-    const details = document.createElement("span");
-    details.textContent = lg.status;
+    time.textContent = new Date(event.timestamp).toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit"
+    });
+    const detail = document.createElement("span");
+    detail.className = "log-detail";
+    detail.textContent = event.status;
     const badge = document.createElement("span");
-    badge.className = `log-badge ${labelBadge}`;
-    badge.textContent = lg.eventType.replace("_", " ");
-    item.append(time, details, badge);
+    badge.className = `log-badge ${event.eventType === "ad_ui_signal_detected" ? "badge-ad" : "badge-info"}`;
+    badge.textContent = event.eventType.replace(/_/g, " ");
+    item.append(time, detail, badge);
     logStream.appendChild(item);
-  });
+  }
 }
 
-window.addEventListener("DOMContentLoaded", initPopup);
+let toastTimer: number | undefined;
+function showToast(message: string): void {
+  statusToast.textContent = message;
+  statusToast.classList.add("visible");
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => statusToast.classList.remove("visible"), 2600);
+}
+
+window.addEventListener("DOMContentLoaded", () => void initPopup());

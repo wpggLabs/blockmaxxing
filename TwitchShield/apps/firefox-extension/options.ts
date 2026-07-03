@@ -39,7 +39,7 @@ async function initOptions(): Promise<void> {
 }
 
 function renderSettings(): void {
-  btnStatusToggle.textContent = settings.enabled ? "OBSERVATION ACTIVE" : "OBSERVATION PAUSED";
+  btnStatusToggle.textContent = settings.enabled ? "AD BLOCKING ACTIVE" : "AD BLOCKING PAUSED";
   btnStatusToggle.style.color = settings.enabled ? "black" : "var(--accent-red)";
   btnStatusToggle.style.backgroundColor = settings.enabled ? "var(--accent-green)" : "var(--bg-surface)";
   btnDiagnosticsToggle.textContent = settings.diagnosticMode ? "Enabled" : "Disabled";

@@ -18,6 +18,25 @@ let stalledAt: number | null = null;
 let playerFound = false;
 let adSignalPresent = false;
 let mutationTimer: number | undefined;
+let adsBlocked = 0;
+
+function injectAdBlockEngine(): void {
+  try {
+    const script = document.createElement("script");
+    script.src = chrome.runtime.getURL("adblock.js");
+    script.type = "text/javascript";
+    script.dataset.twitchshield = "engine";
+    (document.head || document.documentElement).appendChild(script);
+    script.addEventListener("load", () => script.remove());
+  } catch {
+    // Injection is best-effort; observation still functions without it.
+  }
+}
+
+function applyBlockingState(): void {
+  const disabled = isObservationDisabled(settings, channel);
+  document.documentElement.setAttribute("data-twitchshield-block", disabled ? "off" : "on");
+}
 
 function derivePageContext(): void {
   const parts = location.pathname.split("/").filter(Boolean);
@@ -93,9 +112,22 @@ function inspectPage(): void {
   }
 }
 
+function onAdEvent(event: Event): void {
+  const detail = (event as CustomEvent).detail as { type?: string } | undefined;
+  if (!detail) return;
+  adsBlocked += 1;
+  record("ad_ui_signal_detected", `Ad blocked at stream level (${detail.type ?? "unknown"}). Total this session: ${adsBlocked}.`);
+}
+
 async function startObservation(): Promise<void> {
+  // Install the stream-level ad-block engine as early as possible, before the
+  // Twitch player worker is created. Gating happens via the control attribute.
+  injectAdBlockEngine();
+  window.addEventListener("twitchshield:ad", onAdEvent);
+
   settings = await TwitchShieldStorage.getSettings();
   derivePageContext();
+  applyBlockingState();
   if (observationDisabled()) {
     if (channel) record("extension_disabled_on_channel", "Observation disabled for this channel.");
     return;
@@ -110,6 +142,7 @@ chrome.runtime.onMessage.addListener((request) => {
     const wasObserving = settings.enabled && settings.diagnosticMode;
     settings = request.settings;
     derivePageContext();
+    applyBlockingState();
     if (wasObserving && observationDisabled() && channel) {
       record("extension_disabled_on_channel", "Observation disabled for this channel.");
     }

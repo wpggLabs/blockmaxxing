@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "TwitchShield: Local Stream Observation",
+  "name": "TwitchShield — Ad Blocker for Twitch",
   "version": "1.0.0",
-  "description": "Local, opt-in observation of Twitch page and player state with private on-device diagnostics.",
+  "description": "Removes stream-level (SSAI) ads on Twitch locally, with private on-device diagnostics. No backend, no telemetry.",
   "permissions": [
     "activeTab",
     "storage"
@@ -34,6 +34,12 @@
     "page": "options.html",
     "open_in_tab": true
   },
+  "web_accessible_resources": [
+    {
+      "resources": ["adblock.js"],
+      "matches": ["*://*.twitch.tv/*"]
+    }
+  ],
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",

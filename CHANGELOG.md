@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-07-03
+
+### Fixed
+
+- Removed the Firefox `data_collection_permissions` manifest key, which triggered an AMO
+  validation warning because it requires Firefox 140+ while the extension supports 113+.
+  "No data collected" is declared in the AMO submission form instead.
+
 ## [1.0.2] - 2026-07-03
 
 ### Changed
@@ -83,7 +91,8 @@ for Chrome and Firefox.
 - Two floating-promise bugs in the background worker and popup, surfaced by the new
   `no-floating-promises` rule.
 
-[Unreleased]: https://github.com/wpggLabs/blockmaxxing/compare/v1.0.2...HEAD
+[Unreleased]: https://github.com/wpggLabs/blockmaxxing/compare/v1.0.3...HEAD
+[1.0.3]: https://github.com/wpggLabs/blockmaxxing/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/wpggLabs/blockmaxxing/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/wpggLabs/blockmaxxing/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/wpggLabs/blockmaxxing/releases/tag/v1.0.0

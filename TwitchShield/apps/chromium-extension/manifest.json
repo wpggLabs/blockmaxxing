@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "blockmaxxing — Ad Blocker for Twitch",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Removes stream-level (SSAI) ads on Twitch locally, with private on-device diagnostics. No backend, no telemetry.",
   "permissions": [
     "activeTab",

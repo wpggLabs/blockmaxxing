@@ -6,6 +6,9 @@
 
 #### Block Twitch ads — locally, privately, in Chrome & Firefox.
 
+[![Chrome Web Store](https://img.shields.io/badge/Chrome-Add%20to%20Chrome-4285F4?logo=googlechrome&logoColor=white&style=flat-square)](https://chromewebstore.google.com/detail/ibkcleanjahcmbnmhogeampmhoakejfd)
+[![Firefox Add-ons](https://img.shields.io/badge/Firefox-Add%20to%20Firefox-FF7139?logo=firefoxbrowser&logoColor=white&style=flat-square)](https://addons.mozilla.org/en-US/firefox/addon/blockmaxxing-ad-blocker/)
+
 [![CI](https://github.com/wpggLabs/blockmaxxing/actions/workflows/ci.yml/badge.svg)](https://github.com/wpggLabs/blockmaxxing/actions/workflows/ci.yml)
 [![Website](https://img.shields.io/badge/site-live-3ecf8e?style=flat-square)](https://wpgglabs.github.io/blockmaxxing/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-9146ff?style=flat-square)](LICENSE)
@@ -56,6 +59,11 @@ Twitch's own APIs, stores no personal data, and ships no analytics or remote cod
 - **100% local** — no backend, no telemetry, no account access.
 
 ## Install
+
+**From your browser's store (recommended):**
+
+- **Chrome / Edge:** [Add to Chrome](https://chromewebstore.google.com/detail/ibkcleanjahcmbnmhogeampmhoakejfd)
+- **Firefox:** [Add to Firefox](https://addons.mozilla.org/en-US/firefox/addon/blockmaxxing-ad-blocker/)
 
 ### From source
 

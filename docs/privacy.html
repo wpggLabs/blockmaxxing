@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy Policy — blockmaxxing</title>
+    <meta name="description" content="blockmaxxing collects and transmits no data. Everything runs locally in your browser." />
+    <meta name="theme-color" content="#9146ff" />
+    <style>
+      :root {
+        --bg: #0b0e14;
+        --panel: #131824;
+        --text: #e6e9ef;
+        --muted: #97a0b3;
+        --brand: #9146ff;
+        --accent: #3ecf8e;
+        --border: #232a3a;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        background: radial-gradient(1200px 600px at 50% -200px, rgba(145, 70, 255, 0.08) 0%, transparent 60%), var(--bg);
+        color: var(--text);
+        line-height: 1.7;
+      }
+      a { color: var(--accent); text-decoration: none; }
+      a:hover { text-decoration: underline; }
+      .wrap { max-width: 760px; margin: 0 auto; padding: 56px 22px 80px; }
+      .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; margin-bottom: 8px; }
+      .brand svg { color: var(--brand); }
+      h1 { font-size: 30px; letter-spacing: -0.02em; margin: 18px 0 4px; }
+      .updated { color: var(--muted); font-size: 14px; margin-bottom: 28px; }
+      h2 { font-size: 19px; margin: 30px 0 8px; }
+      p, li { color: #cbd3df; font-size: 15px; }
+      ul { padding-left: 20px; }
+      .card {
+        background: var(--panel); border: 1px solid var(--border);
+        border-left: 3px solid var(--accent); border-radius: 12px;
+        padding: 16px 20px; margin: 18px 0; font-size: 15px;
+      }
+      code { background: #1a2030; border: 1px solid var(--border); padding: 1px 6px; border-radius: 6px; font-size: 13px; }
+      footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="brand">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+        blockmaxxing
+      </div>
+      <h1>Privacy Policy</h1>
+      <div class="updated">Last updated: 3 July 2026</div>
+
+      <div class="card">
+        <strong>Summary:</strong> blockmaxxing collects no personal data, has no backend, and
+        transmits nothing to us or any third party. Everything runs locally in your browser.
+      </div>
+
+      <h2>What we collect</h2>
+      <p>Nothing. blockmaxxing has no analytics, no telemetry, no accounts, and no servers.
+      We do not collect, store, or transmit any personal or usage data.</p>
+
+      <h2>Data stored on your device</h2>
+      <p>The extension saves the following only in your browser's local extension storage,
+      on your device, and never sends it anywhere:</p>
+      <ul>
+        <li>Your settings — whether blocking is on, your channel whitelist, and options.</li>
+        <li>A count of ads blocked.</li>
+        <li>An optional, on-device diagnostic log of technical player events (e.g. "video playing").
+          It contains no cookies, tokens, account data, chat, full URLs, or page contents,
+          and you can clear it at any time from the dashboard.</li>
+      </ul>
+
+      <h2>Network requests</h2>
+      <p>blockmaxxing communicates only with Twitch's own services (such as
+      <code>gql.twitch.tv</code> and <code>usher.ttvnw.net</code>) as part of loading an
+      ad-free stream — the same servers your browser already contacts to watch Twitch.</p>
+      <p>The optional, off-by-default <strong>proxy fallback</strong> is the only exception:
+      if you choose to enable it and enter a proxy URL, the extension sends the current
+      channel name to the proxy server you configured. This is entirely your choice and is
+      disabled by default.</p>
+
+      <h2>Permissions</h2>
+      <ul>
+        <li><code>storage</code> — to save the settings and local data described above.</li>
+        <li><code>activeTab</code> — to read the current tab's URL when you click to whitelist a channel.</li>
+        <li>Access to <code>*.twitch.tv</code> — so the ad-blocking engine can run on Twitch pages only.</li>
+      </ul>
+
+      <h2>Third parties</h2>
+      <p>We do not sell, share, or transfer any data to third parties, because we do not
+      collect any. The extension is open source and can be audited in full.</p>
+
+      <h2>Contact</h2>
+      <p>Questions? Open an issue at
+      <a href="https://github.com/wpggLabs/blockmaxxing/issues">github.com/wpggLabs/blockmaxxing</a>.</p>
+
+      <footer>
+        blockmaxxing · MIT licensed · <a href="./">Home</a> ·
+        Not affiliated with or endorsed by Twitch Interactive, Inc.
+      </footer>
+    </div>
+  </body>
+</html>

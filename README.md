@@ -58,7 +58,7 @@ The built-in engine runs in your browser and talks to Twitch services to load an
 | Browser | Supported Versions | Store Link | Current Store Status (30 Dec 2026) |
 | --- | --- | --- | --- |
 | **Firefox** | `140+` (Android `142+`) | [Add to Firefox](https://addons.mozilla.org/en-US/firefox/addon/blockmaxxing-ad-blocker/) | **`v1.0.5` live** |
-| **Chrome / Edge** | Chromium MV3 | [Add to Chrome](https://chromewebstore.google.com/detail/ibkcleanjahcmbnmhogeampmhoakejfd) | `v1.0.3` live · `v1.0.5` draft pending dashboard check |
+| **Chrome / Edge** | Chromium MV3 | [Add to Chrome](https://chromewebstore.google.com/detail/ibkcleanjahcmbnmhogeampmhoakejfd) | `v1.0.3` live · **`v1.0.5` submitted (in review)** |
 
 GitHub releases (verified archives + `SHA256SUMS.txt`): [wpggLabs/blockmaxxing releases](https://github.com/wpggLabs/blockmaxxing/releases/latest) (latest: **`v1.0.5`**).
 

@@ -5,10 +5,11 @@ Both accept the same source; only the packaging and review flow differ.
 
 **Current site/store status (30 December 2026):** GitHub Pages is live (`HTTP 200`) on
 `https://wpgglabs.github.io/blockmaxxing/` and `https://wpgglabs.github.io/blockmaxxing/privacy.html`.
-Firefox AMO is **live on `1.0.5`** (`blockmaxxing@local.extension`). Chrome Web Store remains live
-on `1.0.3` with the `1.0.5` draft uploaded (`SUCCEEDED`), pending dashboard resolution of
-`INVALID_ITEM_METADATA`. Automated publishing runs through `.github/workflows/publish-stores.yml`
-(`workflow_dispatch`, keyless Chrome Web Store API v2 WIF + Mozilla AMO API v5).
+Firefox AMO is **live on `1.0.5`** (`blockmaxxing@local.extension`). Chrome Web Store `1.0.5` is
+**submitted and in review** (public listing remains `1.0.3` until Google approves it). Automated
+publishing runs through `.github/workflows/publish-stores.yml` (`workflow_dispatch`,
+`environment: store-release` restricted to protected branches, keyless Chrome Web Store API v2 WIF
++ Mozilla AMO API v5).
 
 ---
 

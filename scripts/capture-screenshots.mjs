@@ -21,9 +21,7 @@ const H = 800;
 
 const now = Date.now();
 const SEED_DIAGNOSTICS = [
-  { eventType: "ad_ui_signal_detected", status: "Ad blocked at stream level (ad-removed). Total this session: 27.", channel: "shroud" },
   { eventType: "video_playing", status: "Video entered playing state." },
-  { eventType: "ad_ui_signal_detected", status: "Ad blocked at stream level (ad-removed). Total this session: 26.", channel: "shroud" },
   { eventType: "player_found", status: "HTML video player found." },
   { eventType: "page_loaded", status: "Twitch page observation started." }
 ].map((event, index) => ({
@@ -33,24 +31,15 @@ const SEED_DIAGNOSTICS = [
   ...event
 }));
 
-// 27 ad_ui_signal_detected events drive the "Ads Blocked" counter.
-const ADS = Array.from({ length: 27 }, (_, index) => ({
-  timestamp: now - (index + 5) * 60_000,
-  eventType: "ad_ui_signal_detected",
-  browserTarget: "chromium",
-  pageCategory: "live",
-  channel: "shroud",
-  status: `Ad blocked at stream level (ad-removed). Total this session: ${index + 1}.`
-}));
-
 const SEED_SETTINGS = {
   enabled: true,
   mode: "balanced",
-  whitelist: ["yourfavstreamer"],
+  whitelist: ["favorite_streamer"],
   autoRecoveryEnabled: false,
-  muteDuringAds: true,
+  muteDuringAds: false,
   lowQualityDuringAds: false,
-  diagnosticMode: true
+  // Preserve the new-install default while pre-seeding historical-looking sample events.
+  diagnosticMode: false
 };
 
 function composePopupPage(popupPngDataUrl) {
@@ -74,9 +63,9 @@ function composePopupPage(popupPngDataUrl) {
   </style></head><body>
     <div class="left">
       <div class="kicker">blockmaxxing</div>
-      <h1>Block Twitch ads <span class="g">with one click</span></h1>
-      <p>Stream-level ad removal that runs entirely on your device.</p>
-      <ul><li>No backend, no telemetry</li><li>Whitelist your favorite streamers</li><li>Chrome &amp; Firefox · open source</li></ul>
+      <h1>Stream-level ad blocking <span class="g">for Twitch</span></h1>
+      <p>Runs in your browser; results vary with Twitch's current ad delivery.</p>
+      <ul><li>No developer backend or telemetry</li><li>Whitelist your favorite streamers</li><li>Chrome &amp; Firefox · open source</li></ul>
     </div>
     <div class="right"><div class="frame"><img src="${popupPngDataUrl}"></div></div>
   </body></html>`;
@@ -106,7 +95,7 @@ async function main() {
       async ([settings, diagnostics, adsBlocked]) => {
         await chrome.storage.local.set({ settings, diagnostics, adsBlocked });
       },
-      [SEED_SETTINGS, [...SEED_DIAGNOSTICS, ...ADS], ADS.length]
+      [SEED_SETTINGS, SEED_DIAGNOSTICS, 0]
     );
 
     // Dashboard screenshot (native 1280x800 fit).

@@ -19,13 +19,13 @@ export async function buildExtension(target) {
       bundle: true,
       format: "iife",
       platform: "browser",
-      target: target === "firefox" ? "firefox100" : "chrome109",
+      target: target === "firefox" ? "firefox140" : "chrome109",
       define: { __BROWSER_TARGET__: JSON.stringify(target) },
       legalComments: "none"
     });
   }
 
-  for (const name of ["manifest.json", "popup.html", "options.html", "proxy-engine.js"]) {
+  for (const name of ["manifest.json", "popup.html", "options.html"]) {
     await cp(resolve(source, name), resolve(output, name));
   }
   await cp(resolve("TwitchShield/assets/icons"), resolve(output, "icons"), { recursive: true });

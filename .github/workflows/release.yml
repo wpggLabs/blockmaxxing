@@ -1,64 +1,71 @@
 name: Release
 
-# Auto-releases when package.json's version is new (e.g. after merging an engine-update
-# PR that bumped the version). Merge → build → GitHub release with both packages attached.
+# Releases only on explicit version tags (`vX.Y.Z`) or manual workflow_dispatch.
+# Fixes BM-08: merging version changes to `main` no longer auto-publishes prematurely.
 on:
   push:
-    branches: [main]
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 20
           cache: npm
 
-      - name: Resolve version
+      - name: Verify version matches tag
         id: ver
         run: |
           V=$(node -p "require('./package.json').version")
           echo "version=$V" >> "$GITHUB_OUTPUT"
-          if git ls-remote --tags origin "refs/tags/v$V" | grep -q .; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "v$V already released — skipping."
-          else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
+          if [ "${GITHUB_REF_TYPE:-}" = "tag" ] && [ "${GITHUB_REF_NAME:-}" != "v$V" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match package.json version v${V}." >&2
+            exit 1
           fi
+          if gh release view "v$V" >/dev/null 2>&1; then
+            echo "Release v$V already exists — refusing duplicate release." >&2
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
 
-      - name: Install
-        if: steps.ver.outputs.exists == 'false'
+      - name: Install dependencies
         run: npm ci
 
       - name: Validate
-        if: steps.ver.outputs.exists == 'false'
         run: |
           npm run lint
           npm test
           npm run test:firefox:lint
 
-      - name: Package extensions
-        if: steps.ver.outputs.exists == 'false'
+      - name: Package deterministic archives
         run: |
           npm run pack:chromium
           npm run pack:firefox
+          sha256sum artifacts/blockmaxxing-chromium.zip artifacts/blockmaxxing-firefox.zip > artifacts/SHA256SUMS.txt
 
       - name: Create release
-        if: steps.ver.outputs.exists == 'false'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           tag_name: v${{ steps.ver.outputs.version }}
           name: blockmaxxing v${{ steps.ver.outputs.version }}
           files: |
             artifacts/blockmaxxing-chromium.zip
             artifacts/blockmaxxing-firefox.zip
+            artifacts/SHA256SUMS.txt
           generate_release_notes: true

@@ -1,12 +1,12 @@
 import { TwitchShieldStorage } from "../../packages/core/src/storage.js";
+import { parseTwitchChannelFromUrl } from "../../packages/core/src/routes.js";
 import { DEFAULT_SETTINGS, ExtensionSettings } from "../../packages/core/src/types.js";
 
 /**
  * Popup controller.
  *
- * Reflects the real extension state: whether ad blocking is active, how many ads
- * were removed this session, and the whitelist status of the current channel.
- * Every control reads and writes actual settings — nothing is hard-coded.
+ * Reflects the real extension state: whether ad blocking is enabled, the number of
+ * indicative engine signals (not individual ads), and the current channel's whitelist status.
  */
 
 let settings: ExtensionSettings = { ...DEFAULT_SETTINGS };
@@ -38,20 +38,24 @@ async function initPopup(): Promise<void> {
 function updateUIState(): void {
   const on = settings.enabled;
   powerBtn.classList.toggle("active", on);
-  statusLabel.textContent = on ? "Ad Blocking Active" : "Ad Blocking Paused";
+  powerBtn.setAttribute("aria-pressed", String(on));
+  powerBtn.setAttribute("aria-label", on ? "Pause blocking" : "Enable blocking");
+  statusLabel.textContent = on ? "Blocking Enabled" : "Blocking Paused";
   statusLabel.style.color = on ? "var(--accent-green)" : "var(--text-muted)";
   statusDesc.textContent = on
-    ? "Stream-level ads are being removed on Twitch"
-    : "No ads are being removed while paused";
+    ? "Enabled in settings; no ad block is confirmed. Reload tabs after changes."
+    : "Paused in settings. Reload tabs after changes.";
 
   if (currentChannel) {
     channelName.textContent = currentChannel;
     const excluded = settings.whitelist.includes(currentChannel);
     btnWhitelist.textContent = excluded ? "Re-enable on this channel" : "Whitelist this channel";
+    btnWhitelist.setAttribute("aria-pressed", String(excluded));
     btnWhitelist.disabled = false;
   } else {
     channelName.textContent = "—";
     btnWhitelist.textContent = "Open a channel to whitelist";
+    btnWhitelist.setAttribute("aria-pressed", "false");
     btnWhitelist.disabled = true;
   }
 }
@@ -60,17 +64,17 @@ async function togglePower(): Promise<void> {
   settings.enabled = !settings.enabled;
   updateUIState();
   await saveAndNotify();
-  showToast(settings.enabled ? "Ad blocking enabled" : "Ad blocking paused");
+  showToast(settings.enabled ? "Blocking enabled — reload open tabs to activate" : "Blocking paused — reload open tabs to stop engine");
 }
 
 async function toggleWhitelist(): Promise<void> {
   if (!currentChannel) return;
   if (settings.whitelist.includes(currentChannel)) {
     settings.whitelist = settings.whitelist.filter((item) => item !== currentChannel);
-    showToast(`Ad blocking re-enabled on ${currentChannel}`);
+    showToast(`Removed ${currentChannel} from whitelist — reload this tab to apply`);
   } else {
     settings.whitelist.push(currentChannel);
-    showToast(`${currentChannel} whitelisted — ads will show here`);
+    showToast(`${currentChannel} whitelisted — reload this tab to allow ads`);
   }
   updateUIState();
   await saveAndNotify();
@@ -87,7 +91,7 @@ function openOptions(): void {
 async function saveAndNotify(): Promise<void> {
   await TwitchShieldStorage.saveSettings(settings);
   void chrome.runtime.sendMessage({ action: "updateSettings", settings }, () => {
-    void chrome.runtime.lastError; // Background worker may be asleep; safe to ignore.
+    void chrome.runtime.lastError;
   });
 }
 
@@ -95,36 +99,31 @@ function resolveCurrentChannel(): Promise<void> {
   return new Promise((resolve) => {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       const url = tabs[0]?.url;
-      if (!url) return resolve();
-      try {
-        const parsed = new URL(url);
-        if (!parsed.hostname.endsWith("twitch.tv")) return resolve();
-        const parts = parsed.pathname.split("/").filter(Boolean);
-        const reserved = ["directory", "videos", "u", "search", "moderator", "settings", "subscriptions"];
-        if (parts.length === 1 && !reserved.includes(parts[0]) && /^[a-z0-9_]{1,25}$/i.test(parts[0])) {
-          currentChannel = parts[0].toLowerCase();
-        }
-      } catch {
-        // Not a parseable URL; leave channel unresolved.
-      }
+      currentChannel = url ? parseTwitchChannelFromUrl(url) : null;
       resolve();
     });
   });
 }
 
 async function loadStats(): Promise<void> {
-  const [diagnostics, adsRemoved] = await Promise.all([
+  const [diagnostics, engineSignals] = await Promise.all([
     TwitchShieldStorage.getDiagnostics(),
     TwitchShieldStorage.getAdsBlocked()
   ]);
-  blockedCount.textContent = String(adsRemoved);
+  blockedCount.textContent = String(engineSignals);
 
-  logCountLabel.textContent = diagnostics.length ? `${diagnostics.length} events` : "0 events";
+  logCountLabel.textContent = settings.diagnosticMode
+    ? `${diagnostics.length} events`
+    : diagnostics.length > 0
+      ? `Diagnostics off (${diagnostics.length} saved)`
+      : "Diagnostics off";
   logStream.replaceChildren();
   if (diagnostics.length === 0) {
     const empty = document.createElement("div");
     empty.className = "log-empty";
-    empty.textContent = "Activity will appear here as you watch Twitch";
+    empty.textContent = settings.diagnosticMode
+      ? "No diagnostic events yet."
+      : "Diagnostics are off. Enable them in Dashboard to record local activity.";
     logStream.appendChild(empty);
     return;
   }
@@ -155,7 +154,7 @@ function showToast(message: string): void {
   statusToast.textContent = message;
   statusToast.classList.add("visible");
   window.clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => statusToast.classList.remove("visible"), 2600);
+  toastTimer = window.setTimeout(() => statusToast.classList.remove("visible"), 3000);
 }
 
 window.addEventListener("DOMContentLoaded", () => void initPopup());

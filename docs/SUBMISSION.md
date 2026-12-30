@@ -3,20 +3,28 @@
 This guide covers publishing to the **Chrome Web Store** and **Firefox Add-ons (AMO)**.
 Both accept the same source; only the packaging and review flow differ.
 
+**Current site/store status (30 December 2026):** GitHub Pages is live (`HTTP 200`) on
+`https://wpgglabs.github.io/blockmaxxing/` and `https://wpgglabs.github.io/blockmaxxing/privacy.html`.
+Both live Chrome Web Store and Firefox AMO listings remain on `v1.0.3` pending the `v1.0.4`
+submission. Update the listing copy, homepage, and privacy-policy links when uploading `v1.0.4`.
+
 ---
 
 ## 0. Get the packages
 
-**Easiest — from a release (recommended).** Every merge that bumps the version auto-builds
-a GitHub release. Download the two zips from the
-[latest release](https://github.com/wpggLabs/blockmaxxing/releases/latest):
-`blockmaxxing-chromium.zip` and `blockmaxxing-firefox.zip`. These are the exact files you
-upload — skip to section 1.
+**Current candidate — v1.0.4 (local, not published).** Upload the locally built files:
+`artifacts/blockmaxxing-chromium.zip` to Chrome Web Store and
+`artifacts/blockmaxxing-firefox.zip` to Firefox AMO. The public latest release is still v1.0.3;
+do not use its archives for this candidate. They are created with the packaging commands below.
+
+After the 1.0.4 release tag (`v1.0.4`) is pushed, the tag-triggered Release workflow will create a
+v1.0.4 GitHub release with those same two ZIPs plus `SHA256SUMS.txt` attached. For later versions,
+download the packages from the [latest release](https://github.com/wpggLabs/blockmaxxing/releases/latest).
 
 **Or build locally:**
 
 ```bash
-npm install
+npm ci
 npm run extension:build      # sanity-check both targets build
 npm run pack:chromium        # -> artifacts/blockmaxxing-chromium.zip
 npm run pack:firefox         # -> artifacts/blockmaxxing-firefox.zip
@@ -45,18 +53,19 @@ npm run test:firefox:lint
 2. Upload `artifacts/blockmaxxing-chromium.zip`.
 3. Fill in the listing:
    - **Category:** Productivity (or Tools).
-   - **Description:** Explain that it blocks Twitch ads locally with no data collection. Do **not** over-promise ("100% / guaranteed") — reviewers penalize unverifiable claims.
-   - **Privacy practices:** Declare **no data collected**. Justify permissions:
-     - `storage` — save settings and the local diagnostic log.
-     - `activeTab` — read the current tab's URL to identify the channel for whitelisting.
-     - `host_permissions: *://*.twitch.tv/*` — run the ad-block engine on Twitch only.
+   - **Description:** Explain that it attempts local stream-level ad blocking; effectiveness depends on Twitch's current delivery. Do **not** over-promise ("100% / guaranteed") — reviewers penalize unverifiable claims.
+   - **Privacy practices:** The extension developer does not collect user data. Diagnostics are off by default and local. If a user configures a proxy, its operator may receive matching playlist requests and connection metadata, including the user's IP address. Justify permissions:
+     - `storage` — save settings, whitelist, indicative counters, and the optional local diagnostic log.
+     - `activeTab` — read the current tab's URL in the popup to identify the channel for whitelisting.
+     - `scripting` — inject the bundled engine (or user-authorized HTTPS proxy function) into Twitch's main world from the background service worker, eliminating exposed `web_accessible_resources`.
+     - `host_permissions: *://*.twitch.tv/*` — run on Twitch only.
 4. Submit for review. Review typically takes a few hours to a few days.
 
 **Common rejection reasons to avoid**
 
 - Requesting broad host permissions — blockmaxxing already scopes to Twitch only. ✔
 - Remote code execution — the extension bundles all code; nothing is fetched and `eval`'d. ✔
-- Undisclosed data use — declare "no data collected". ✔
+- Undisclosed data flow — disclose the local debug report and user-configured proxy, including the channel/IP data sent to that proxy.
 
 ---
 
@@ -65,8 +74,13 @@ npm run test:firefox:lint
 **One-time setup**
 
 1. Create an account at <https://addons.mozilla.org/developers/>.
-2. The Firefox manifest already includes `browser_specific_settings.gecko.id`
-   (`twitchshield@local.extension`) and `data_collection_permissions: { required: ["none"] }`.
+2. The Firefox manifest includes `browser_specific_settings.gecko.id`
+   (`blockmaxxing@local.extension`), `strict_min_version: "140.0"`, `gecko_android.strict_min_version: "142.0"`, and
+   `data_collection_permissions: { required: ["none"], optional: ["websiteActivity"] }` (validated with 0 errors, 0 warnings, and 0 notices under `web-ext@10.10.0`).
+   This preserves the existing AMO update path while complying with Mozilla's built-in consent
+   requirement (mandatory for new extensions created after 2025-11-03; AMO listing was created
+   2026-07-04). Optional `websiteActivity` consent is requested only when the user enables proxy
+   mode and can be revoked anytime in `about:addons`.
 
 **Publish (listed)**
 
@@ -75,9 +89,10 @@ npm run test:firefox:lint
 3. Mozilla runs an automated validation (same as `web-ext lint`). Fix any errors and re-upload.
 4. Because the extension is minified by esbuild, AMO will ask you to **provide source code**:
    - Upload a zip of the repository (excluding `node_modules/`, `build/`, `artifacts/`).
-   - In the reviewer notes, state the build command: `npm install && npm run build:firefox`,
+   - In the reviewer notes, state the build command: `npm ci && npm run build:firefox`,
      output in `build/firefox/`.
-5. Fill in the listing (description, category *Privacy & Security*, screenshots) and submit.
+5. Fill in the listing (description, category *Privacy & Security*, screenshots, and the working
+   privacy-policy URL), complete the data-use disclosure, and submit.
 
 **Self-distribution (optional)**
 
@@ -90,16 +105,21 @@ To distribute outside AMO, choose *On your own* during submission. Mozilla signs
 
 **Short description**
 
-> Blocks stream-level Twitch ads locally in your browser. Private, open source, no telemetry.
+> Attempts local stream-level Twitch ad blocking. Effectiveness varies with Twitch's delivery. No developer-operated backend or telemetry.
 
 **Detailed description**
 
-> blockmaxxing removes server-side-inserted (SSAI) ads from Twitch streams by
-> intercepting the video playlist and swapping ad segments for an ad-free stream —
-> entirely on your device. No backend, no analytics, no account access.
+> blockmaxxing attempts to remove server-side-inserted (SSAI) ads from Twitch streams by
+> inspecting HLS playlists and switching to a clean backup stream when one is available.
+> Effectiveness depends on Twitch's current delivery; ads or buffering may occur. The built-in
+> engine runs in your browser. There is no developer-operated backend, analytics, or account access.
 >
-> • Whitelist channels to support your favorite streamers
-> • Optional on-device diagnostics you can inspect and export
+> • Whitelist channels to support your favorite streamers; reload open tabs after changing the list
+> • An indicative engine-signal counter (not an exact ad count)
+> • Optional on-device diagnostics, off by default. Reports are copied locally, may include browser details and channel names, and are not uploaded automatically; review before sharing.
+> • Optional HTTPS proxy mode, off by default; its operator can see matching playlist requests,
+>   the channel name, connection metadata, and your IP address. Proxy failure retries Twitch's original request;
+>   it does not activate the built-in engine.
 > • Chrome and Firefox, Manifest V3, MIT-licensed
 >
 > Note: Twitch changes ad delivery frequently, so occasional ads may appear until the
@@ -112,7 +132,9 @@ To distribute outside AMO, choose *On your own* during submission. Mozilla signs
 - [ ] `npm run lint` clean
 - [ ] `npm test` passes
 - [ ] `npm run test:firefox:lint` passes
-- [ ] Version bumped in both `manifest.json` files and `package.json`
+- [ ] Version bumped in `package.json`, `package-lock.json`, both manifests, and both popup badges; changelog updated
 - [ ] `artifacts/*.zip` rebuilt from a clean `npm run extension:build`
 - [ ] Screenshots current
-- [ ] Privacy declarations: **no data collected** on both stores
+- [ ] Store data-use declarations and privacy policy consistently describe no developer-operated data collection, the user-triggered local debug report, and the optional proxy's channel/IP data flow; don't make an unqualified no-transmission claim.
+- [ ] Live ad check records an observed ad break and recovered playback; a skipped/no-ad run is inconclusive, not a pass
+- [ ] Homepage and privacy-policy URLs both return HTTP 200

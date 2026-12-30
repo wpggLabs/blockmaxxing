@@ -4,6 +4,8 @@ export enum ProtectionMode {
   COMPATIBILITY = "compatibility"
 }
 
+export type EngineStrategyId = "video-swap-new" | "vaft";
+
 export interface ExtensionSettings {
   enabled: boolean;
   mode: ProtectionMode;
@@ -14,6 +16,7 @@ export interface ExtensionSettings {
   diagnosticMode: boolean;
   proxyEnabled: boolean;
   proxyUrl: string;
+  engineStrategy?: EngineStrategyId;
 }
 
 export const DIAGNOSTIC_EVENT_TYPES = [
@@ -53,7 +56,8 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
   autoRecoveryEnabled: false,
   muteDuringAds: false,
   lowQualityDuringAds: false,
-  diagnosticMode: true,
+  diagnosticMode: false,
   proxyEnabled: false,
-  proxyUrl: ""
+  proxyUrl: "",
+  engineStrategy: "video-swap-new"
 };

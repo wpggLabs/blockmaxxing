@@ -28,8 +28,8 @@
 
   <!-- Wordmark + tagline, centered -->
   <text x="220" y="168" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="44" font-weight="800" letter-spacing="-1" fill="#f3f4f6">block<tspan fill="url(#grad-text)">maxxing</tspan></text>
-  <text x="220" y="196" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#9aa4b2">Block Twitch ads. Privately.</text>
+  <text x="220" y="196" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#9aa4b2">Local-first stream ad blocking for Twitch</text>
 
   <!-- Feature line, centered -->
-  <text x="220" y="234" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#8f7ad6">Stream-level SSAI blocking &#160;·&#160; No telemetry &#160;·&#160; Chrome &amp; Firefox</text>
+  <text x="220" y="234" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#8f7ad6">SSAI approach &#160;·&#160; Results vary with Twitch &#160;·&#160; Chrome &amp; Firefox</text>
 </svg>

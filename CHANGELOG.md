@@ -5,7 +5,35 @@ All notable changes to blockmaxxing are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.0.4] - Unreleased
+
+### Security
+
+- Eliminated `web_accessible_resources` exposure and query-string `proxy-engine.js` loading (`BM-06`): both the built-in engine and optional proxy injector (`installProxyEngine`) are now injected solely via `scripting.executeScript({ world: "MAIN" })` from the background worker after independently validating storage settings, whitelist, sender origin, and (on Firefox 140+) optional `websiteActivity` data consent. No Twitch page script can enable proxy mode.
+- Added explicit `credentials: "omit"` and `referrerPolicy: "no-referrer"` to optional proxy fetches (`BM-23`), skipped ES module workers, and revoked temporary wrapper blob URLs (`BM-14`).
+- Added sender origin and schema validation (`sanitizeSettings`) to `updateSettings` and `recordDiagnostic` handlers in `background.ts` (`BM-07c`).
+- Pinned all GitHub Actions workflows to verified Node 24-native 40-character commit SHAs (`actions/checkout@v7.0.1`, `actions/setup-node@v7.2.0`, `actions/upload-artifact@v7.0.2`, `softprops/action-gh-release@v3.1.1`) and restricted `update-engine.yml` to read-only upstream checks (`contents: read`, `issues: write`) against explicitly pinned commit SHAs + LF SHA-256 (`BM-10`).
+- Proxy URLs require HTTPS; insecure HTTP URLs are preserved in legacy storage but rejected at runtime.
+
+### Changed
+
+- Updated vendored blocking engine from archived `pixeltris/TwitchAdSolutions` `video-swap-new` v1.55 to maintained fork `ryanbr/TwitchAdSolutions` `video-swap-new` v1.116 (pinned commit `93d5c2ba1f1a1ae07373693746cb8da65987aba0`, MIT) via contract-driven `scripts/engine-adapter.mjs` (`BM-01`). Adds hidden-iframe filtering, clip-editor freeze guard, 30s reload cooldown, worker crash recovery, JSON-escaped blob URLs, bounded fetch timeouts, and replay ad blocking.
+- Added Firefox `browser_specific_settings.gecko.data_collection_permissions` (`required: ["none"]`, `optional: ["websiteActivity"]`), `gecko.strict_min_version: "140.0"`, and `gecko_android.strict_min_version: "142.0"` to comply with Mozilla's post-November-2025 built-in consent requirement while preserving `blockmaxxing@local.extension` (`BM-04`, 0 warnings under `web-ext@10.10.0`).
+- Changed `release.yml` to trigger only on explicit `vX.Y.Z` tags or manual `workflow_dispatch` (prevents accidental premature releases on `main` pushes, `BM-08`) with `SHA256SUMS.txt` and deterministic ZIP timestamps (`BM-19`).
+- Diagnostics default to off; a one-time upgrade migration disables the ambiguous legacy value while preserving other settings and saved logs.
+- Toolbar badge counts persist in `chrome.storage.session` (resilient across MV3 service-worker restarts, `BM-07a`), global counter increments are mutex-serialized (`BM-07b`), and UI copy accurately describes indicative engine reload signals rather than exact ads blocked.
+- Improved popup/dashboard accessibility (`lang="en"`, `<label>`s, `aria-pressed`/`aria-label`, `role="status"`, WCAG AA contrast, responsive `@media` grid) and throttled `player_ui_changed` diagnostics to ≥10s (`BM-12`).
+- Replaced external raw SVG `og:image`/hero asset in `docs/index.html` with local `docs/promo-tile.png` (`BM-24`).
+
+### Fixed
+
+- Fixed `muteThroughAd()` permanent-mute bug (`BM-05`): `MuteController` now preserves the user's original mute preference across overlapping signals, respects manual user mute/unmute changes mid-window, and restores on channel navigation/teardown.
+- Fixed `bindVideo()` listener leak by aborting previous video-element listeners on `<video>` swap and `pagehide`.
+- Upgraded dev toolchain (`web-ext@10.10.0`, `archiver@8.0.0`, `typescript-eslint@8.79.0`, `eslint@9.39.5`), reducing `npm audit` from 35 advisories (4 critical) to 15 dev-only advisories (0 critical).
+- Fixed Firefox `data_collection` permission check throwing on Chromium 149+ (`globalThis.browser.permissions.request`) by gating on `__BROWSER_TARGET__ === "firefox"`.
+- Fixed proxy Enable button failing before input blur (`BM-13`), expanded Twitch single-segment reserved route detection (`BM-15`), fixed `options.ts` debug report (`proxyEnabled` boolean without `proxyUrl`, no textarea overwrite), renamed diagnostic export to `blockmaxxing-diagnostics-*.json`, and fixed CSS font typo (`Monro` → `Monaco`).
+- Ignore page-world signals while blocking is paused or the current channel is whitelisted, including after SPA navigation, and validate senders without breaking embedded frames or drifted SPA URLs.
+- Added `RecoveryHealthMonitor` sliding-window burst throttling (`max 6 signals / 60s`, 30s cooldown) to protect against UI/mute churn.
 
 ## [1.0.3] - 2026-07-03
 
@@ -26,8 +54,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Toolbar badge counter** showing the number of ads blocked on the current tab
-  (uBlock-style), reset on navigation.
+- **Toolbar badge counter** showing indicative engine-signal events on the current tab
+  (not an exact per-ad count), reset on navigation.
 - **Automated engine updates**: a weekly GitHub Action refreshes the vendored engine from
   upstream, bumps the version, and opens a PR when it changes.
 - **Auto-release on merge**: merging a version-bumping change to `main` builds, validates,
@@ -35,8 +63,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **"Skipping ad…" overlay** shown briefly when an ad is blocked.
 - **"Report a problem"** button in the dashboard that copies a local, no-upload debug
   report and links to a new GitHub issue.
-- **Experimental opt-in proxy fallback** (off by default): route the playlist through your
-  own luminous-ttv-compatible proxy when the built-in engine is temporarily broken.
+- **Experimental opt-in HTTPS proxy mode** (off by default): route matching playlist requests
+  through a proxy you configure. It replaces the built-in engine; failures retry Twitch's
+  original request rather than activating the built-in engine.
 
 ## [1.0.1] - 2026-07-03
 

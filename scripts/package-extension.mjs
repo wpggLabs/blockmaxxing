@@ -1,4 +1,4 @@
-import archiver from "archiver";
+import { ZipArchive } from "archiver";
 import { createWriteStream } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -11,14 +11,15 @@ await buildExtension(target);
 await mkdir(resolve("artifacts"), { recursive: true });
 const destination = resolve(`artifacts/blockmaxxing-${target}.zip`);
 const output = createWriteStream(destination);
-const archive = archiver("zip", { zlib: { level: 9 } });
+const archive = new ZipArchive({ zlib: { level: 9 } });
 const completed = new Promise((resolveDone, reject) => {
   output.on("close", resolveDone);
   output.on("error", reject);
   archive.on("error", reject);
 });
 archive.pipe(output);
-archive.directory(resolve(`build/${target}`), false);
+// Fixed timestamp ensures byte-identical ZIP checksums across reproducible builds (BM-19).
+archive.directory(resolve(`build/${target}`), false, { date: new Date("2026-01-01T00:00:00.000Z") });
 await archive.finalize();
 await completed;
 console.log(`Packaged ${target}: ${destination}`);

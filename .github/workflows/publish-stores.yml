@@ -1,0 +1,128 @@
+name: Publish to Browser Stores
+
+# Manual/tag-explicit publisher for existing Chrome Web Store (API v2, keyless WIF)
+# and Mozilla AMO (API v5, HS256 JWT) listings. Defaults to dry_run=true.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing verified release tag (e.g. v1.0.5)"
+        required: true
+        type: string
+      target:
+        description: "Store target"
+        required: true
+        default: "both"
+        type: choice
+        options: ["both", "chromium", "firefox"]
+      dry_run:
+        description: "Verify checksums, CI, and store auth without uploading"
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+  actions: read
+  id-token: write
+
+concurrency:
+  group: publish-stores-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: store-release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag }}
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+
+      - name: Validate tag, version, and CI status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          if ! echo "$INPUT_TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "Tag must match vX.Y.Z" >&2
+            exit 1
+          fi
+          PKG_VER=$(node -p "require('./package.json').version")
+          if [ "v$PKG_VER" != "$INPUT_TAG" ]; then
+            echo "package.json version v$PKG_VER does not match tag $INPUT_TAG" >&2
+            exit 1
+          fi
+          HEAD_SHA=$(git rev-parse HEAD)
+          CI_OK=$(gh run list --workflow ci.yml --commit "$HEAD_SHA" --status completed --json conclusion --jq 'map(select(.conclusion == "success")) | length')
+          if [ "${CI_OK:-0}" -lt 1 ]; then
+            echo "No passing CI run found for commit $HEAD_SHA" >&2
+            exit 1
+          fi
+
+      - name: Download and verify GitHub Release archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          mkdir -p artifacts
+          gh release download "$INPUT_TAG" --dir artifacts --clobber
+          # SHA256SUMS.txt references artifacts/blockmaxxing-*.zip
+          sha256sum -c artifacts/SHA256SUMS.txt
+
+      - name: Build reproducible Firefox source archive
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          python3 - <<'PY'
+          import os, subprocess, zipfile, pathlib
+          tag = os.environ['INPUT_TAG']
+          out = pathlib.Path(f'artifacts/blockmaxxing-source-{tag}.zip')
+          excl = {'CLAUDE.md', 'claude-audit.md', 'AGENTS.md'}
+          pref = ('.git/', 'node_modules/', 'build/', 'artifacts/', 'test-results/', 'audits/', '.playwright-mcp/')
+          files = subprocess.check_output(['git', 'ls-files'], text=True).splitlines()
+          with zipfile.ZipFile(out, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+              for rel in sorted(files):
+                  if rel in excl or rel.startswith(pref):
+                      continue
+                  p = pathlib.Path(rel)
+                  if p.is_file():
+                      zi = zipfile.ZipInfo(rel, date_time=(2026, 1, 1, 0, 0, 0))
+                      zi.compress_type = zipfile.ZIP_DEFLATED
+                      zi.external_attr = 0o644 << 16
+                      zf.writestr(zi, p.read_bytes())
+          print(f'Built {out} ({out.stat().st_size} bytes)')
+          PY
+
+      - name: Authenticate to Google Cloud (keyless WIF)
+        id: gcp-auth
+        if: (inputs.target == 'both' || inputs.target == 'chromium') && vars.CWS_WIF_PROVIDER != '' && vars.CWS_SERVICE_ACCOUNT != '' && vars.CWS_PUBLISHER_ID != ''
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.CWS_WIF_PROVIDER }}
+          service_account: ${{ vars.CWS_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+
+      - name: Publish / verify store listings
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          PUBLISH_TARGET: ${{ inputs.target }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
+          CWS_ACCESS_TOKEN: ${{ steps.gcp-auth.outputs.access_token }}
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          node scripts/publish-stores.mjs | tee /tmp/store-result.json
+          {
+            echo "### Store Publishing Result (\`${RELEASE_TAG}\`, dry_run=\`${DRY_RUN}\`)"
+            echo '```json'
+            cat /tmp/store-result.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,8 +1,8 @@
 # blockmaxxing — Project Status
 
 **Updated:** 2026-12-30
-**Branch:** `feat/v1.0.5-playback-continuity`
-**Candidate Version:** `1.0.5` | **GitHub Latest Release (prior to v1.0.5):** `v1.0.4` | **Published Store Versions:** `1.0.3` (Chrome Web Store & Firefox AMO)
+**Branch:** `main` (v1.0.5 released on GitHub; store-publishing workflow added via PR)
+**Current Release:** `v1.0.5` on GitHub (`v1.0.4` preserved) | **Published Store Versions:** `1.0.3` (Chrome Web Store & Firefox AMO)
 
 ## Current Identities (MUST preserve)
 - Chrome Web Store ID: `ibkcleanjahcmbnmhogeampmhoakejfd` (`236` users, `3.0/5`, 2 reviews incl. 1★ Dec 12, 2026)
@@ -19,12 +19,15 @@
   - `rtainjapan` pre-roll (Chromium): blank **`~63.0s → 6s`**, playable **`86s/95s`**, `0s` ad UI, recovered live `1280×720`.
   - `stylishnoob4` pre-roll (Chromium): blank **`~62.8s → 14s`**, playable **`80s/110s`**, `0s` ad UI, recovered live `1280×720`.
   - `caedrel` **150s mid-roll** (Edge): blank **`0s`**, playable **`88s/95s`**, `0s` ad UI, `.m3u8` `0.62 req/s`.
-  - `chess` pre-roll w/ **`HTTP 403` restricted VOD** (Edge): graceful strip-and-wait fallback (`46s` blank, `2s` transient ad UI, `11.99 req/s` poll during break), **recovered cleanly** at `50.2s` to `1280×720`, `advancing: true`.
-- Full table: `TwitchShield/docs/test-report.md`. Logged-in Twitch accounts and interactive Firefox ad breaks remain untested.
+  - `chess` pre-roll w/ **`HTTP 403` restricted VOD** (Edge): graceful strip-and-wait fallback (`46s` blank, `2s` transient ad UI, `1,139` `.m3u8` polls / `11.99 req/s` during upstream empty stripped-playlist wait), **recovered cleanly** at `50.2s` to `1280×720`, `advancing: true`, `muted: false` — upstream fallback behavior, not a release blocker.
+  - `rtainjapan` live playback (**headed Firefox `162.0.2`**, 2026-12-30): `eng_seen: [142]`, `84s` playable, `3s` blank, `0s` ad UI, reloaded cleanly around `66–81s` (`t=61.18 → 1.87`), ended `1280×720`, `advancing: true`, `muted: false`, `err: null` *(note: RDP script did not capture `.m3u8` tags, so reload matches end-of-break signature rather than confirmed ad-playlist count)*.
+  - **Logged-in `wpggLabs` Edge `Profile 1` ad-eligibility check (`rtainjapan`, 2026-12-30):** confirmed `loggedIn: true`, `subState: "subscribe-button"`, `hasTurboHint: false`, `engVersion: null` (extension not active in `Profile 1`), `adUi: true` — account is eligible for and receives real ads. Sideloading into `Profile 1` or exporting cookies was intentionally skipped to preserve user extensions and credentials; logged-in `v1.0.5` playback remains untested until installed.
+- Full table: `TwitchShield/docs/test-report.md`.
 
 ## Infrastructure, Security & Maintenance Posture
 - **GitHub Pages:** **LIVE (`HTTP 200`)** on `https://wpgglabs.github.io/blockmaxxing/`, `/privacy.html`, and `/promo-tile.png`.
 - **GitHub Security:** `main` branch protection enabled (required CI checks), Dependabot alerts & security updates enabled, secret scanning + push protection enabled (`0` alerts).
 - **Dependencies (`npm audit`):** `0` runtime deps; `15` dev-only advisories (`0` critical) — all remaining are unreachable ReDoS/DoS pins inside `web-ext@10.10.0` and `archiver@8.0.0`.
 - **CI/CD & Daily Watcher:** All Actions pinned to Node 24-native 40-char commit SHAs. `release.yml` is tag-only (`vX.Y.Z` + `SHA256SUMS.txt`). `update-engine.yml` runs **daily** (`0 6 * * *`), read-only (`contents: read`, `issues: write`) against `Helli24/TwitchAdSolutions`, opening tracking issues without auto-merging unreviewed code.
+- **Store Publishing Automation:** `.github/workflows/publish-stores.yml` (`workflow_dispatch`, `environment: store-release`, `dry_run` defaults `true`) + `scripts/publish-stores.mjs` (Node built-ins only, zero extra deps) support keyless Chrome Web Store API v2 (GCP Workload Identity Federation) and Mozilla AMO API v5 (HS256 JWT + multipart source upload + separate JSON `PATCH` for `release_notes`).
 - **Recovery if scheduled workflows disable again:** Open Actions → *Check upstream ad-block engine* → Enable workflow, or run `node scripts/update-engine.mjs --check --strategy helli24-vaft`.

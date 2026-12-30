@@ -37,6 +37,16 @@ function createAmoJwt() {
   return `${header}.${payload}.${sig}`;
 }
 
+async function readSafeError(res) {
+  try {
+    const txt = await res.text();
+    const cleaned = txt.replace(/[A-Za-z0-9_-]{48,}/g, "[REDACTED]").slice(0, 600);
+    return cleaned || "(empty body)";
+  } catch {
+    return "(unreadable body)";
+  }
+}
+
 async function publishChrome() {
   if (!CWS_ACCESS_TOKEN || !CWS_PUBLISHER_ID) {
     return { store: "chrome", status: "skipped", reason: "Missing CWS_ACCESS_TOKEN or CWS_PUBLISHER_ID" };
@@ -46,7 +56,7 @@ async function publishChrome() {
 
   const statusRes = await fetch(`${base}:fetchStatus`, { headers: authHeaders });
   if (!statusRes.ok) {
-    throw new Error(`CWS fetchStatus failed (HTTP ${statusRes.status})`);
+    throw new Error(`CWS fetchStatus failed (HTTP ${statusRes.status}): ${await readSafeError(statusRes)}`);
   }
   const statusData = await statusRes.json();
   const publishedRev = statusData.publishedItemRevisionStatus?.distributionChannels?.[0]?.crxVersion || null;
@@ -68,7 +78,7 @@ async function publishChrome() {
     body: zipBytes
   });
   if (!uploadRes.ok) {
-    throw new Error(`CWS upload failed (HTTP ${uploadRes.status})`);
+    throw new Error(`CWS upload failed (HTTP ${uploadRes.status}): ${await readSafeError(uploadRes)}`);
   }
   const uploadData = await uploadRes.json();
   console.log(`CWS upload state: ${uploadData.uploadState ?? "ok"}`);
@@ -79,7 +89,7 @@ async function publishChrome() {
     body: JSON.stringify({ publishType: "DEFAULT_PUBLISH" })
   });
   if (!pubRes.ok) {
-    throw new Error(`CWS publish failed (HTTP ${pubRes.status})`);
+    throw new Error(`CWS publish failed (HTTP ${pubRes.status}): ${await readSafeError(pubRes)}`);
   }
   const pubData = await pubRes.json();
   return { store: "chrome", status: "submitted", state: pubData.state ?? "submitted", crxVersion: VERSION };
@@ -148,7 +158,7 @@ async function publishFirefox() {
     body: verForm
   });
   if (!verRes.ok) {
-    throw new Error(`AMO version creation failed (HTTP ${verRes.status})`);
+    throw new Error(`AMO version creation failed (HTTP ${verRes.status}): ${await readSafeError(verRes)}`);
   }
   const verData = await verRes.json();
 

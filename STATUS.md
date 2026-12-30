@@ -1,13 +1,13 @@
 # blockmaxxing — Project Status
 
 **Updated:** 2026-12-30
-**Branch:** `main` (v1.0.5 released on GitHub; AMO submitted; CWS draft uploaded)
-**GitHub Release:** `v1.0.5` (`v1.0.4` preserved) | **Store Status:** **Firefox AMO `1.0.5` SUBMITTED (`versionId: 6956383`, awaiting review; live `1.0.3`)** | **Chrome Web Store `1.0.5` DRAFT UPLOADED (`SUCCEEDED`; `:publish` blocked by dashboard `INVALID_ITEM_METADATA`; live `1.0.3`)**
+**Branch:** `main` (v1.0.5 released on GitHub and live on Firefox AMO)
+**GitHub Release:** `v1.0.5` (`v1.0.4` preserved) | **Store Status:** **Firefox AMO `1.0.5` LIVE** (`768` avg daily users, `4.5/5`, `4` reviews; `versionId: 6956383`) | **Chrome Web Store `1.0.3` LIVE** (`1.0.5` draft uploaded `SUCCEEDED`; `:publish` blocked by dashboard `INVALID_ITEM_METADATA`)
 
 ## Current Identities (MUST preserve)
-- Chrome Web Store ID: `ibkcleanjahcmbnmhogeampmhoakejfd` (`236` users, `3.0/5`, 2 reviews incl. 1★ Dec 12, 2026)
-- Firefox AMO ID: `blockmaxxing@local.extension` (`slug: blockmaxxing-ad-blocker`, `773` avg daily users, `4.5/5`, 4 reviews)
-- Combined verified adoption: **~1,009 users** (no standalone Edge Add-ons listing)
+- Chrome Web Store ID: `ibkcleanjahcmbnmhogeampmhoakejfd` (`236` users, `3.0/5`, 2 reviews incl. 1★ Dec 12, 2026; live `1.0.3`)
+- Firefox AMO ID: `blockmaxxing@local.extension` (`slug: blockmaxxing-ad-blocker`, `768` avg daily users, `4.5/5`, 4 reviews; **live `1.0.5`**)
+- Combined verified adoption: **~1,004 users** (no standalone Edge Add-ons listing)
 
 ## Engine Provenance & Live Playback Evidence (v1.0.5)
 - **Selected Engine:** `helli24-vaft` (`vaft` **v68.24.2**, internal `142`, `LiveRecordingBackup = true`) from MIT-licensed [`Helli24/TwitchAdSolutions`](https://github.com/Helli24/TwitchAdSolutions) (commit `14537d11ef6c47e1527e1ac54057a5586ab8e30b`, pushed 2026-12-23).
@@ -28,7 +28,8 @@
 
 ## Infrastructure, Security & Maintenance Posture
 - **GitHub Pages:** **LIVE (`HTTP 200`)** on `https://wpgglabs.github.io/blockmaxxing/`, `/privacy.html`, and `/promo-tile.png`.
-- **GitHub Security:** `main` branch protection enabled (required CI checks), Dependabot alerts & security updates enabled, secret scanning + push protection enabled (`0` alerts).
+- **GitHub Security:** `main` branch protection enabled (required CI checks), Dependabot alerts & security updates enabled (`6` open dev-only alerts: `domutils`, `css-what`, `minimatch` inside `web-ext`/`archiver`; `0` runtime, `0` critical), secret scanning + push protection enabled (`0` alerts).
+- **Known Functional Limitations:** `vaft v68.24.2` targets SSAI HLS playlists; client-side inserted ads (CSAI, e.g., `gcdn.2mdn.net`) can still appear and remain a potential future improvement. Restricted DVR channels (`HTTP 403`) can stall blank during breaks when all backups also carry ads. Live-recording fallback introduces ~5–25s temporary playback delay. Logged-in Firefox playback remains untested.
 - **Dependencies (`npm audit`):** `0` runtime deps; `15` dev-only advisories (`0` critical) — all remaining are unreachable ReDoS/DoS pins inside `web-ext@10.10.0` and `archiver@8.0.0`.
 - **CI/CD & Daily Watcher:** All Actions pinned to Node 24-native 40-char commit SHAs. `release.yml` is tag-only (`vX.Y.Z` + `SHA256SUMS.txt`). `update-engine.yml` runs **daily** (`0 6 * * *`), read-only (`contents: read`, `issues: write`) against `Helli24/TwitchAdSolutions`, opening tracking issues without auto-merging unreviewed code.
 - **Store Publishing Automation:** `.github/workflows/publish-stores.yml` (`workflow_dispatch`, `environment: store-release`, `dry_run` defaults `true`) + `scripts/publish-stores.mjs` (Node built-ins only, zero extra deps) **verified live** for both keyless Chrome Web Store API v2 (GCP WIF project `blockmaxxing-publisher`, `dry_run_ok` run `52829311773`, draft upload `SUCCEEDED` run `52829517533`) and Mozilla AMO API v5 (HS256 JWT + multipart source upload + JSON `PATCH` `release_notes`, **`v1.0.5` submitted** run `52831289512`, `versionId: 6956383`). Note: WIF CEL currently checks `assertion.repository == 'wpggLabs/blockmaxxing'` (optional future tightening: add `environment == 'store-release'`).

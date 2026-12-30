@@ -5,8 +5,10 @@ Both accept the same source; only the packaging and review flow differ.
 
 **Current site/store status (30 December 2026):** GitHub Pages is live (`HTTP 200`) on
 `https://wpgglabs.github.io/blockmaxxing/` and `https://wpgglabs.github.io/blockmaxxing/privacy.html`.
-Both live Chrome Web Store and Firefox AMO listings remain on `v1.0.3` pending the `v1.0.5`
-submission (superseding `v1.0.4` on GitHub). Update listing copy if needed and verify links when uploading `v1.0.5`.
+Firefox AMO is **live on `1.0.5`** (`blockmaxxing@local.extension`). Chrome Web Store remains live
+on `1.0.3` with the `1.0.5` draft uploaded (`SUCCEEDED`), pending dashboard resolution of
+`INVALID_ITEM_METADATA`. Automated publishing runs through `.github/workflows/publish-stores.yml`
+(`workflow_dispatch`, keyless Chrome Web Store API v2 WIF + Mozilla AMO API v5).
 
 ---
 
@@ -16,9 +18,10 @@ submission (superseding `v1.0.4` on GitHub). Update listing copy if needed and v
 `artifacts/blockmaxxing-chromium.zip` to Chrome Web Store and
 `artifacts/blockmaxxing-firefox.zip` (plus source ZIP) to Firefox AMO.
 
-After the 1.0.4 release tag (`v1.0.4`) is pushed, the tag-triggered Release workflow will create a
-v1.0.4 GitHub release with those same two ZIPs plus `SHA256SUMS.txt` attached. For later versions,
-download the packages from the [latest release](https://github.com/wpggLabs/blockmaxxing/releases/latest).
+Download the packages from the [latest release](https://github.com/wpggLabs/blockmaxxing/releases/latest)
+(which includes `blockmaxxing-chromium.zip`, `blockmaxxing-firefox.zip`, and `SHA256SUMS.txt`).
+For AMO source submissions, `.github/workflows/publish-stores.yml` builds the deterministic
+`blockmaxxing-source-vX.Y.Z.zip` directly from the checked-out release tag.
 
 **Or build locally:**
 
@@ -51,7 +54,7 @@ npm run test:firefox:lint
 1. Open the Developer Dashboard → **Add new item**.
 2. Upload `artifacts/blockmaxxing-chromium.zip`.
 3. Fill in the listing:
-   - **Category:** Productivity (or Tools).
+   - **Category:** Privacy & Security.
    - **Description:** Explain that it attempts local stream-level ad blocking; effectiveness depends on Twitch's current delivery. Do **not** over-promise ("100% / guaranteed") — reviewers penalize unverifiable claims.
    - **Privacy practices:** The extension developer does not collect user data. Diagnostics are off by default and local. If a user configures a proxy, its operator may receive matching playlist requests and connection metadata, including the user's IP address. Justify permissions:
      - `storage` — save settings, whitelist, indicative counters, and the optional local diagnostic log.

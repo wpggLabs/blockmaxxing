@@ -34,8 +34,34 @@ All runs measured continuous `<video>` media progression (`currentTime` advancin
 
 Comparison note: `Purple-adblock 2.11.1` (Apache-2.0) was also benchmarked on headed Edge `159` (`rtainjapan`, `stylishnoob4`: `92s/95s` playable, `0–2s` blank, `0.71–0.72 req/s`, `adM3u8: 0` at network observer — inconclusive from external observer alone, though its docs confirm the same live-archive technique `F-62`). `helli24-vaft v68.24.2` was selected for MIT license parity, drop-in adapter compatibility, zero new permissions, and zero remote requests.
 
+## Logged-In Edge `Profile 1` & Firefox `162.0.2` Normal-Autoplay Follow-Up (2026-12-30)
+
+### Logged-in Edge `159` (`Profile 1`, `v1.0.5`, `eng: 142`, other ad blockers disabled)
+
+Account confirmed ad-eligible (`loggedIn: true`, `subState: "subscribe-button"`, `hasTurboHint: false`, prior control `adUi: true`). `nonTwitchRequests: 0`, `muted: false`, chat/sub/SPA nav intact across all runs.
+
+| Channel & DVR | Ad Opportunity | Engine Action | Result |
+| --- | --- | --- | --- |
+| `rtainjapan` (initial, public DVR) | 3-ad ~90s pre-roll | Signed-out `site-PS4` (`639ms`) | **`1920×1080`**, `1.0s` start / `0.25s` end freeze, `0s` ad UI, `3.4s` drift caught at `1.1x` |
+| `caedrel` (public DVR) | 4-ad ~120s mid-roll | `SwitchBackupLogin` signed-in `site-PS4` (`1621ms`) → `autoplay` (`298ms`) | Continuous `640×360` break, `0s` ad UI, `~3s` reload to **`1920×1080`** |
+| `rtainjapan` (SPA nav from `/zackrawrr`, public DVR) | 3-ad ~90s pre-roll | `SwitchBackupLogin` signed-in `site-PS4` (`3903ms`) | **`1920×1080`**, `0s` ad UI, `eng: 142` preserved across SPA nav |
+| `otplol_` (**restricted DVR `HTTP 403`**) | 3-ad ~90s pre-roll | Signed-out `site-PS4` (`328ms`), `HTTP 403` live recording skipped | **`1920×1080`**, `0s` ad UI, `0` blank reload ticks |
+
+Inconclusive (no ad delivered, not counted as blocked): `otplol_` (1st visit), `hasanabi` (transient host `net::ERR_NETWORK_CHANGED`, recovered to `1080p`), `zackrawrr`, `stableronaldo`.
+
+### Headed Firefox `162.0.2` (logged-out, `media.autoplay.blocking_policy=0`, `allow-muted=true`)
+
+| Channel | Mode | Ad Type | Playable / Blank / Ad UI | End State |
+| --- | --- | --- | --- | --- |
+| `rtainjapan` | `ext=False` control | Pre-roll | `33s` / `3s` / **`33s` ad UI** | `1920×1080`, ad played |
+| `rtainjapan` | **`v1.0.5`** (`eng: 142`) | Pre-roll (`LiveRecordingBackup`) | **`87s` / `3s` / `0s` ad UI** | `recording-end` reload → `1280×720`, `muted: false` |
+| `caedrel` | **`v1.0.5`** (`eng: 142`) | SSAI 4-ad ~120s mid-roll | **`84s` / `0s` / `0s` ad UI** | `1280×720` |
+| `caedrel` (follow-up A/B) | `ext=False` & `v1.0.5` | **CSAI (`gcdn.2mdn.net`)** | `0s` / `40–90s` / `30s` ad UI | Both hit separate `533×300` CSAI `<video>` |
+| `fps_shaka` | **`v1.0.5`** (`eng: 142`) | No ad delivered (inconclusive) | `90s` / `0s` / `0s` | `1280×720`, `0` errors |
+
 ## Known Technical Limitations & Gaps
 
+- **Client-side inserted ads (CSAI):** `vaft v68.24.2` targets SSAI HLS playlists. Separate CSAI video tags (e.g., `gcdn.2mdn.net`) were observed despite `v1.0.5` and remain a known limitation / future improvement candidate.
 - **Channels without publicly accessible live DVR recordings** (disabled or sub-only `HTTP 403`, e.g., `chess`): when every backup player type also carries stitched ads, the engine falls back to ad-segment stripping (blank/loading screen and elevated playlist polling until Twitch ends the break).
 - **Live-recording lag:** During breaks on public-VOD channels, playback runs behind live (typically ~5–25s) and returns to live when the break ends.
-- **Not yet tested live:** Logged-in Twitch sessions, interactive Firefox ad-break playback, long-duration (>30 min) sessions, browser restarts, and cross-extension conflicts.
+- **Not yet tested live:** Logged-in Firefox sessions, long-duration (>30 min) sessions, browser restarts, and cross-extension conflicts. `DropChannelCampaignsProgress: failed integrity check` appeared both with `v1.0.5` and without any extension (`ext=False`) in Firefox control.

@@ -3,10 +3,10 @@
 This guide covers publishing to the **Chrome Web Store** and **Firefox Add-ons (AMO)**.
 Both accept the same source; only the packaging and review flow differ.
 
-**Current site/store status (19 October 2026):** GitHub Pages is disabled; the homepage and privacy
-policy URLs return HTTP 404. The live Chrome listing links to the dead privacy URL, and the public
-AMO API reports no privacy policy attached. Restore Pages, verify both URLs return HTTP 200, and
-add/update the privacy-policy link in both store dashboards before submitting 1.0.4.
+**Current site/store status (30 December 2026):** GitHub Pages is live (`HTTP 200`) on
+`https://wpgglabs.github.io/blockmaxxing/` and `https://wpgglabs.github.io/blockmaxxing/privacy.html`.
+Both live Chrome Web Store and Firefox AMO listings remain on `v1.0.3` pending the `v1.0.4`
+submission. Update the listing copy, homepage, and privacy-policy links when uploading `v1.0.4`.
 
 ---
 
@@ -17,9 +17,9 @@ add/update the privacy-policy link in both store dashboards before submitting 1.
 `artifacts/blockmaxxing-firefox.zip` to Firefox AMO. The public latest release is still v1.0.3;
 do not use its archives for this candidate. They are created with the packaging commands below.
 
-After the 1.0.4 changes are pushed to `main`, the active Release workflow will create a v1.0.4
-GitHub release with those same two ZIPs attached. For later versions, download the packages from
-the [latest release](https://github.com/wpggLabs/blockmaxxing/releases/latest).
+After the 1.0.4 release tag (`v1.0.4`) is pushed, the tag-triggered Release workflow will create a
+v1.0.4 GitHub release with those same two ZIPs plus `SHA256SUMS.txt` attached. For later versions,
+download the packages from the [latest release](https://github.com/wpggLabs/blockmaxxing/releases/latest).
 
 **Or build locally:**
 
@@ -75,13 +75,12 @@ npm run test:firefox:lint
 
 1. Create an account at <https://addons.mozilla.org/developers/>.
 2. The Firefox manifest includes `browser_specific_settings.gecko.id`
-   (`blockmaxxing@local.extension`), `strict_min_version: "140.0"`, and
-   `data_collection_permissions: { required: ["none"], optional: ["websiteActivity"] }`.
+   (`blockmaxxing@local.extension`), `strict_min_version: "140.0"`, `gecko_android.strict_min_version: "142.0"`, and
+   `data_collection_permissions: { required: ["none"], optional: ["websiteActivity"] }` (validated with 0 errors, 0 warnings, and 0 notices under `web-ext@10.10.0`).
    This preserves the existing AMO update path while complying with Mozilla's built-in consent
    requirement (mandatory for new extensions created after 2025-11-03; AMO listing was created
    2026-07-04). Optional `websiteActivity` consent is requested only when the user enables proxy
-   mode and can be revoked anytime in `about:addons`. `npm run test:firefox:lint` passes with
-   0 errors, 0 warnings, and 0 notices.
+   mode and can be revoked anytime in `about:addons`.
 
 **Publish (listed)**
 

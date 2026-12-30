@@ -22,6 +22,7 @@ let pageCategory: PageCategory = "unknown";
 let channel: string | undefined;
 let isClipEditor = false;
 let observedVideo: HTMLVideoElement | null = null;
+let videoAbort: AbortController | null = null;
 let stalledAt: number | null = null;
 let playerFound = false;
 let mutationTimer: number | undefined;
@@ -80,32 +81,41 @@ function onVolumeChange(): void {
   muteController.onUserVolumeChange();
 }
 
+function detachVideo(): void {
+  if (videoAbort) {
+    videoAbort.abort();
+    videoAbort = null;
+  }
+  observedVideo = null;
+}
+
 function bindVideo(video: HTMLVideoElement): void {
   if (video === observedVideo) return;
-  if (observedVideo) {
-    observedVideo.removeEventListener("volumechange", onVolumeChange);
-  }
+  detachVideo();
   observedVideo = video;
+  const controller = new AbortController();
+  videoAbort = controller;
+  const { signal } = controller;
   muteController.bind(video);
-  video.addEventListener("volumechange", onVolumeChange);
+  video.addEventListener("volumechange", onVolumeChange, { signal });
   playerFound = true;
   record("player_found", "HTML video player found.");
   video.addEventListener("playing", () => {
     stalledAt = null;
     record("video_playing", "Video entered playing state.");
-  });
-  video.addEventListener("pause", () => record("video_paused", "Video entered paused state."));
+  }, { signal });
+  video.addEventListener("pause", () => record("video_paused", "Video entered paused state."), { signal });
   video.addEventListener("stalled", () => {
     stalledAt = performance.now();
     record("video_stalled", "Video reported a stalled state.");
-  });
-  video.addEventListener("error", () => record("playback_error", "Video element reported a playback error."));
+  }, { signal });
+  video.addEventListener("error", () => record("playback_error", "Video element reported a playback error."), { signal });
   video.addEventListener("canplay", () => {
     if (stalledAt !== null) {
       record("video_playing", "Video became playable after a stall.", performance.now() - stalledAt);
       stalledAt = null;
     }
-  });
+  }, { signal });
 }
 
 function inspectPage(): void {
@@ -186,7 +196,10 @@ function onAdBlocked(): void {
 async function start(): Promise<void> {
   derivePageContext();
   window.addEventListener("twitchshield:blocked", onAdBlocked);
-  window.addEventListener("pagehide", () => muteController.restoreAndClear());
+  window.addEventListener("pagehide", () => {
+    muteController.restoreAndClear();
+    detachVideo();
+  });
 
   // Ask background to authorize and inject into MAIN world as early as possible (BM-06).
   // Background independently reads storage, checks whitelist/enabled/proxy rules, and skips clip editors.

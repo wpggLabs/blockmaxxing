@@ -64,7 +64,7 @@ Attempts local removal of stream-level Twitch ads. Effectiveness varies with Twi
 
 **Categories:** Privacy & Security
 **Tags:** twitch, adblock, ad blocker, ads, streaming, privacy
-**Firefox manifest declarations:** `id: "blockmaxxing@local.extension"`, `strict_min_version: "140.0"`, `data_collection_permissions: { required: ["none"], optional: ["websiteActivity"] }` (optional consent requested before enabling proxy mode).
+**Firefox manifest declarations:** `id: "blockmaxxing@local.extension"`, `strict_min_version: "140.0"`, `gecko_android.strict_min_version: "142.0"`, `data_collection_permissions: { required: ["none"], optional: ["websiteActivity"] }` (optional consent requested before enabling proxy mode).
 
 **Source-code reviewer notes**
 
@@ -90,7 +90,7 @@ FEATURES
 • Per-channel whitelist — support your favorite streamers by letting their ads play; reload open tabs after changing the list
 • Optional mute while the player switches streams (preserves your original mute state across repeated events)
 • Optional on-device diagnostics, off by default; exported events may include channel names. Debug reports are user-initiated and not uploaded automatically.
-• Works on Chrome, Edge, and Firefox (140+)
+• Works on Chrome, Edge, and Firefox 140+ (Android 142+)
 
 PRIVATE BY DESIGN
 • The built-in engine communicates with Twitch; there is no developer-operated backend, analytics, telemetry, or account system
@@ -100,7 +100,7 @@ PRIVATE BY DESIGN
 • Open source (MIT) — read every line
 
 HONEST NOTE
-Twitch changes how it serves ads frequently, so effectiveness varies and ads may get through. No blocker guarantees 100% ad removal. The toolbar count is an indicative engine signal, not proof of an ad being removed.
+Twitch changes how it serves ads frequently, so effectiveness varies and ads may get through. When Twitch stitches ads into all backup player types during a break, the engine strips the ad segments (which may show a brief blank/loading screen until the ad break ends) before resuming live playback. No blocker guarantees 100% ad removal. The toolbar count is an indicative engine signal, not proof of an ad being removed.
 
 Not affiliated with or endorsed by Twitch Interactive, Inc.
 ```

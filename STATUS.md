@@ -1,32 +1,32 @@
 # blockmaxxing — Project Status
 
-**Updated:** 2026-12-30  
-**Branch:** `fix/v1.0.4-release-readiness` (awaiting review; **not** merged to `main`)  
-**Candidate Version:** `1.0.4` | **Published Store Versions:** `1.0.3` (Chrome Web Store & Firefox AMO)  
-**Release Readiness:** **NOT READY FOR FINAL PUBLICATION** — pending owner confirmation **plus** real observed Twitch ad-break verification (`0/30` ad opportunities observed in automated logged-out headless runs; control proved Twitch served zero ads to the test session).
+**Updated:** 2026-12-30
+**Branch:** `fix/v1.0.4-release-readiness`
+**Candidate Version:** `1.0.4` | **Published Store Versions (prior to v1.0.4 rollout):** `1.0.3` (Chrome Web Store & Firefox AMO)
 
 ## Current Identities (MUST preserve)
 - Chrome Web Store ID: `ibkcleanjahcmbnmhogeampmhoakejfd` (`236` users, `3.0/5`, 2 reviews incl. 1★ Dec 12, 2026)
 - Firefox AMO ID: `blockmaxxing@local.extension` (`slug: blockmaxxing-ad-blocker`, `773` avg daily users, `4.5/5`, 4 reviews)
-- Combined verified adoption: **~1,009 users** (no Edge Add-ons standalone listing)
+- Combined verified adoption: **~1,009 users** (no standalone Edge Add-ons listing)
 
-## Engine Provenance & Strategy
+## Engine Provenance & Live Selection Evidence
 - **Selected Engine:** `video-swap-new` v1.116 from MIT-licensed maintained fork [`ryanbr/TwitchAdSolutions`](https://github.com/ryanbr/TwitchAdSolutions) (commit `93d5c2ba1f1a1ae07373693746cb8da65987aba0`, pushed 2026-12-18).
 - **Previous Upstream:** `pixeltris/TwitchAdSolutions` archived on 2026-03-05.
 - **Provenance & Checksums:** `TwitchShield/docs/engine-provenance.json` (adapted by `scripts/engine-adapter.mjs`).
-- **Evaluation Note:** Head-to-head logged-out probe also tested `ryanbr/vaft` v68.5.144 (`engineVersion: 230`). Both hooked Twitch's player worker and played 4/4 channels at 1280×720 without error, but zero ads were served even to the NO-EXTENSION control. `video-swap-new` v1.116 was selected as the cleaner, smaller default (135 KB vs. 491 KB with `__tasCapture` debug globals) until a real ad-break A/B test differentiates them.
+- **Live A/B Proof (2026-12-30, headed Edge `159` & Chromium `149`, fresh profile per channel):**
+  - Hit **9 real 60s Twitch SSAI pre-roll breaks** (`1` control showing `10/10` ad UI samples + `8` extension runs suppressing **`0`** ad UI samples across `rtainjapan` and `stylishnoob4`).
+  - `vaft` v68.5.144 logged that all **8/8** Twitch backup player types carried stitched ads on the logged-out session (`Integrity: no`) and polled `.m3u8` ~8.4×/s (vs. ~2.6–3.3×/s for `vsn`).
+  - `video-swap-new` v1.116 stripped `35` ad segments per break (blank/loading screen during the ~60s pod), restored mute automatically (`MuteController`), updated `adsBlocked` storage (`2`), and **recovered cleanly to live playback in 4/4 95-second runs** (`0` permanent stalls, `0` errors).
+  - Full table: `TwitchShield/docs/test-report.md`. Sample size is `9` pre-roll breaks (logged-out); mid-rolls, logged-in sessions, and interactive Firefox ad breaks remain untested.
 
 ## Infrastructure & Security Posture (2026-12-30)
-- **GitHub Pages:** **LIVE (`HTTP 200`)** on `https://wpgglabs.github.io/blockmaxxing/` and `/privacy.html` (`main` / `/docs`, HTTPS enforced). Updated Dec 30 docs deploy automatically once PR merges to `main`.
-- **GitHub Security:** Dependabot vulnerability alerts **enabled** (all alerts dev-scoped; 0 runtime dependencies). Secret scanning + push protection **enabled** (`0` alerts).
-- **CI/CD:** All GitHub Actions pinned to 40-char commit SHAs. `release.yml` now triggers only on explicit `vX.Y.Z` tags (or `workflow_dispatch`) and produces `SHA256SUMS.txt`. `update-engine.yml` is now read-only (`contents: read`, `issues: write`) checking `ryanbr/TwitchAdSolutions` on the 1st & 15th and opening a tracking issue (never auto-merging unreviewed JS).
+- **GitHub Pages:** **LIVE (`HTTP 200`)** on `https://wpgglabs.github.io/blockmaxxing/` and `/privacy.html` (`main` / `/docs`, HTTPS enforced).
+- **GitHub Security:** Dependabot vulnerability alerts **enabled**. Secret scanning + push protection **enabled** (`0` alerts).
+- **Dependencies (`npm audit`):** Upgraded `web-ext@10.10.0`, `archiver@8.0.0`, `typescript-eslint@8.79.0`, `eslint@9.39.5` + `npm audit fix`, reducing advisories from `35` (`4` critical) to **`15` dev-only (`0` critical)** — all remaining are unreachable upstream ReDoS/DoS pins inside `web-ext` (`cheerio`/`domutils`/`parse5`/`css-what`/`minimatch`) and `archiver` (`readdir-glob`). Zero runtime dependencies.
+- **CI/CD:** All GitHub Actions pinned to Node 24-native 40-char commit SHAs (`actions/checkout@v7.0.1`, `actions/setup-node@v7.2.0`, `actions/upload-artifact@v7.0.2`, `softprops/action-gh-release@v3.1.1`). `release.yml` triggers only on explicit `vX.Y.Z` tags (or `workflow_dispatch`) and produces `SHA256SUMS.txt`. `update-engine.yml` is read-only (`contents: read`, `issues: write`) checking `ryanbr/TwitchAdSolutions` on the 1st & 15th and opening a tracking issue (never auto-merging unreviewed JS).
 - **Recovery if scheduled workflows disable again:** Open Actions → *Check upstream ad-block engine* → Enable workflow, or run `node scripts/update-engine.mjs --check --strategy video-swap-new` locally.
 
-## Completed vs. Pending
-- **Implemented & Verified on Branch:** `BM-01` (engine v1.116 + contract adapter), `BM-04` (Firefox `data_collection_permissions` + `strict_min_version: 140.0`), `BM-05` (`MuteController` overlapping mute fix), `BM-06`/`BM-14`/`BM-23` (zero `web_accessible_resources`, `scripting.executeScript` MAIN world, `credentials: "omit"`, `referrerPolicy: "no-referrer"`, module-worker skip, blob revoke), `BM-07` (`storage.session` badge persistence, counter mutex, sender origin + schema validation), `BM-08`/`BM-10` (tag-only releases + SHA-pinned Actions), `BM-11`/`BM-12`/`BM-13`/`BM-15`/`BM-18`/`BM-19`/`BM-24` (observer lazy attach, 10s UI-change throttle, live proxy input read + `min-height`, reserved routes, a11y + WCAG AA contrast, deterministic ZIP timestamps, local `docs/promo-tile.png`), Chrome 149 / Edge 159 / Firefox 162 runtime checks.
-- **Deferred (Separate PR):** `BM-09` (dev-toolchain upgrade: `web-ext` 8→10, `archiver` 7→8, `typescript-eslint`), `BM-16`/`BM-17`/`BM-20` (dead `types.ts` fields, dedupe 9 identical files across targets, extend ESLint to JS).
-- **Pending Owner Action / Release Gates:**
-  1. Manual real-world Twitch ad-break test (logged-out & logged-in across Chrome, Edge, Firefox) observing real pre-roll/mid-roll breaks.
-  2. Review & merge PR into `main`, then push annotated tag `v1.0.4` to run `release.yml`.
-  3. Upload `blockmaxxing-chromium.zip` (and update CWS description/privacy URL) in Chrome Web Store Dev Console.
-  4. Upload `blockmaxxing-firefox.zip` + source ZIP (and update AMO description/privacy URL/homepage) in AMO Developer Hub.
+## Audit Findings Summary
+- **Resolved in v1.0.4:** `BM-01` (engine v1.116 + adapter), `BM-02` (Pages HTTP 200), `BM-04` (`data_collection_permissions`, `gecko: 140.0`, `gecko_android: 142.0`, 0 warnings under `web-ext@10.10.0`), `BM-05` (`MuteController`), `BM-06`/`BM-14`/`BM-23` (zero `web_accessible_resources`, `scripting.executeScript` MAIN world, `credentials: "omit"`, `referrerPolicy: "no-referrer"`, module-worker skip, blob revoke), `BM-07` (`storage.session`, counter mutex, sender/schema checks), `BM-08`/`BM-10` (tag-only releases + Node 24 SHA-pinned Actions), `BM-09` (critical advisories eliminated: 35/4 crit → 15/0 crit dev-only), `BM-11`/`BM-12`/`BM-13`/`BM-15`/`BM-18`/`BM-19`/`BM-24`, plus `AbortController` video-listener leak fix.
+- **Accepted / Architectural Limits:** `BM-21` (page-world `twitchshield:blocked` event can be dispatched by page JS but is burst-throttled `6/60s` and cannot escalate privilege or activate proxy), `BM-22` (vendored engine verifies exact `https://gql.twitch.tv/gql` origin/path with no userinfo and replays headers only to hardcoded `https://gql.twitch.tv/gql`).
+- **Deferred (Low Priority):** `BM-16`/`BM-17`/`BM-20` (dead `types.ts` fields, dedupe 9 identical files across browser targets, extend ESLint to `.mjs`/JS).

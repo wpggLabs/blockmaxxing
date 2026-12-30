@@ -4,7 +4,7 @@ export enum ProtectionMode {
   COMPATIBILITY = "compatibility"
 }
 
-export type EngineStrategyId = "video-swap-new" | "vaft";
+export type EngineStrategyId = "helli24-vaft" | "video-swap-new" | "vaft";
 
 export interface ExtensionSettings {
   enabled: boolean;
@@ -59,5 +59,5 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
   diagnosticMode: false,
   proxyEnabled: false,
   proxyUrl: "",
-  engineStrategy: "video-swap-new"
+  engineStrategy: "helli24-vaft"
 };

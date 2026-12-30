@@ -51,7 +51,7 @@ async function main() {
   const contract = ADAPTER_CONTRACTS[args.strategy];
   if (!contract) throw new Error(`Unknown strategy: ${args.strategy}`);
 
-  const repo = PINNED_UPSTREAM.repo;
+  const repo = contract.repo || PINNED_UPSTREAM.repo;
   if (args.check) {
     const repoInfo = await fetchJson(`https://api.github.com/repos/${repo}`);
     const head = await fetchJson(`https://api.github.com/repos/${repo}/commits/${repoInfo.default_branch}`);

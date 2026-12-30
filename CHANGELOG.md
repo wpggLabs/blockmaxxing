@@ -5,7 +5,16 @@ All notable changes to blockmaxxing are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.0.4] - Unreleased
+## [1.0.5] - 2026-12-30
+
+### Changed
+
+- Upgraded default blocking engine from `ryanbr/TwitchAdSolutions` `video-swap-new` v1.116 to `Helli24/TwitchAdSolutions` `vaft` **v68.24.2** (MIT, pinned commit `14537d11ef6c47e1527e1ac54057a5586ab8e30b`) with `LiveRecordingBackup = true` enabled via `scripts/engine-adapter.mjs` (remote GitHub update check completely stripped — zero non-Twitch requests).
+- On channels that save public broadcasts (`vod=RECORDING`), the engine now falls back to Twitch's ad-free live DVR recording whenever all backup player types carry stitched ads, cutting observed blank/loading duration from **`~62.8s` to `6s–10s`** on pre-rolls (`rtainjapan`, `stylishnoob4`) and **`0s`** on a 150s mid-roll (`caedrel`), then returns to live when the break ends. Channels with subscriber-only or disabled VODs (`HTTP 403`, e.g., `chess`) degrade gracefully to strip-and-wait and recover cleanly when the break ends.
+- Retained `video-swap-new` and `vaft` adapter contracts for one-command rollback if needed.
+- Changed `update-engine.yml` schedule from biweekly (`0 6 1,15 * *`) to **daily** (`0 6 * * *`), read-only against `Helli24/TwitchAdSolutions` (`helli24-vaft`).
+
+## [1.0.4] - 2026-12-30
 
 ### Security
 

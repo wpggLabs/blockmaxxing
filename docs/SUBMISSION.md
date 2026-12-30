@@ -5,17 +5,16 @@ Both accept the same source; only the packaging and review flow differ.
 
 **Current site/store status (30 December 2026):** GitHub Pages is live (`HTTP 200`) on
 `https://wpgglabs.github.io/blockmaxxing/` and `https://wpgglabs.github.io/blockmaxxing/privacy.html`.
-Both live Chrome Web Store and Firefox AMO listings remain on `v1.0.3` pending the `v1.0.4`
-submission. Update the listing copy, homepage, and privacy-policy links when uploading `v1.0.4`.
+Both live Chrome Web Store and Firefox AMO listings remain on `v1.0.3` pending the `v1.0.5`
+submission (superseding `v1.0.4` on GitHub). Update listing copy if needed and verify links when uploading `v1.0.5`.
 
 ---
 
 ## 0. Get the packages
 
-**Current candidate — v1.0.4 (local, not published).** Upload the locally built files:
+**Current candidate — v1.0.5.** Upload the published `v1.0.5` GitHub Release archives:
 `artifacts/blockmaxxing-chromium.zip` to Chrome Web Store and
-`artifacts/blockmaxxing-firefox.zip` to Firefox AMO. The public latest release is still v1.0.3;
-do not use its archives for this candidate. They are created with the packaging commands below.
+`artifacts/blockmaxxing-firefox.zip` (plus source ZIP) to Firefox AMO.
 
 After the 1.0.4 release tag (`v1.0.4`) is pushed, the tag-triggered Release workflow will create a
 v1.0.4 GitHub release with those same two ZIPs plus `SHA256SUMS.txt` attached. For later versions,

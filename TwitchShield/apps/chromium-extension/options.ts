@@ -1,4 +1,5 @@
 import { TwitchShieldStorage } from "../../packages/core/src/storage.js";
+import { isAllowedProxyUrl } from "../../packages/core/src/proxy.js";
 import { BrowserTarget, DEFAULT_SETTINGS, ExtensionSettings } from "../../packages/core/src/types.js";
 
 declare const __BROWSER_TARGET__: BrowserTarget;
@@ -10,6 +11,7 @@ const btnDiagnosticsToggle = document.getElementById("btn-diagnostics-toggle") a
 const btnMuteToggle = document.getElementById("btn-mute-toggle") as HTMLButtonElement;
 const btnProxyToggle = document.getElementById("btn-proxy-toggle") as HTMLButtonElement;
 const inputProxyUrl = document.getElementById("input-proxy-url") as HTMLInputElement;
+const proxyStatus = document.getElementById("proxy-status") as HTMLSpanElement;
 const inputWhitelist = document.getElementById("input-whitelist") as HTMLInputElement;
 const btnAddWhitelist = document.getElementById("btn-add-whitelist") as HTMLButtonElement;
 const whitelistBox = document.getElementById("whitelist-box") as HTMLDivElement;
@@ -39,12 +41,25 @@ async function initOptions(): Promise<void> {
     void saveAndPublish();
   });
   btnProxyToggle.addEventListener("click", () => {
-    settings.proxyEnabled = !settings.proxyEnabled;
+    if (settings.proxyEnabled) {
+      settings.proxyEnabled = false;
+    } else if (isAllowedProxyUrl(settings.proxyUrl)) {
+      settings.proxyEnabled = true;
+      proxyStatus.textContent = "";
+    } else {
+      proxyStatus.textContent = "Use an HTTPS proxy URL. Insecure HTTP proxy URLs are not accepted.";
+      return;
+    }
     void saveAndPublish();
   });
   inputProxyUrl.addEventListener("change", () => {
     settings.proxyUrl = inputProxyUrl.value.trim();
-    void saveAndPublish();
+    if (settings.proxyEnabled && !isAllowedProxyUrl(settings.proxyUrl)) settings.proxyEnabled = false;
+    void saveAndPublish().then(() => {
+      proxyStatus.textContent = settings.proxyUrl && !isAllowedProxyUrl(settings.proxyUrl)
+        ? "Proxy URL rejected. Use an HTTPS URL without credentials, query strings, or fragments."
+        : "";
+    });
   });
   btnAddWhitelist.addEventListener("click", addWhitelistChannel);
   inputWhitelist.addEventListener("keypress", (event) => {
@@ -74,12 +89,12 @@ async function copyDebugReport(): Promise<void> {
       muteDuringAds: settings.muteDuringAds,
       whitelistCount: settings.whitelist.length
     },
-    adsBlocked,
+    engineSignals: adsBlocked,
     recentDiagnostics: diagnostics.slice(0, 20)
   };
   try {
     await navigator.clipboard.writeText(JSON.stringify(report, null, 2));
-    reportStatus.textContent = "Copied — paste it into your issue.";
+    reportStatus.textContent = "Copied locally — review before sharing.";
   } catch {
     reportStatus.textContent = "Clipboard blocked; the report is in the export box above.";
     diagExportArea.value = JSON.stringify(report, null, 2);
@@ -88,7 +103,7 @@ async function copyDebugReport(): Promise<void> {
 }
 
 function renderSettings(): void {
-  btnStatusToggle.textContent = settings.enabled ? "AD BLOCKING ACTIVE" : "AD BLOCKING PAUSED";
+  btnStatusToggle.textContent = settings.enabled ? "BLOCKING ENABLED" : "BLOCKING PAUSED";
   btnStatusToggle.style.color = settings.enabled ? "black" : "var(--accent-red)";
   btnStatusToggle.style.backgroundColor = settings.enabled ? "var(--accent-green)" : "var(--bg-surface)";
   btnDiagnosticsToggle.textContent = settings.diagnosticMode ? "Enabled" : "Disabled";
@@ -97,9 +112,13 @@ function renderSettings(): void {
   btnMuteToggle.textContent = settings.muteDuringAds ? "Enabled" : "Disabled";
   btnMuteToggle.style.color = settings.muteDuringAds ? "var(--accent-green)" : "var(--text-muted)";
   btnMuteToggle.style.borderColor = settings.muteDuringAds ? "var(--accent-green)" : "var(--border-color)";
-  btnProxyToggle.textContent = settings.proxyEnabled ? "Enabled" : "Disabled";
-  btnProxyToggle.style.color = settings.proxyEnabled ? "var(--accent-green)" : "var(--text-muted)";
-  btnProxyToggle.style.borderColor = settings.proxyEnabled ? "var(--accent-green)" : "var(--border-color)";
+  const proxyActive = settings.proxyEnabled && isAllowedProxyUrl(settings.proxyUrl);
+  proxyStatus.textContent = settings.proxyUrl && !isAllowedProxyUrl(settings.proxyUrl)
+    ? "Saved proxy URL is not allowed. Use an HTTPS URL without credentials, query strings, or fragments."
+    : "";
+  btnProxyToggle.textContent = proxyActive ? "Enabled" : "Disabled";
+  btnProxyToggle.style.color = proxyActive ? "var(--accent-green)" : "var(--text-muted)";
+  btnProxyToggle.style.borderColor = proxyActive ? "var(--accent-green)" : "var(--border-color)";
   if (document.activeElement !== inputProxyUrl) inputProxyUrl.value = settings.proxyUrl;
 }
 

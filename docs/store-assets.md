@@ -36,12 +36,15 @@ Or open the SVG in any browser and screenshot at the target size.
 
 ## Capturing screenshots
 
-1. `npm run extension:build` and load `build/chromium` unpacked.
-2. Open a Twitch channel, click the toolbar icon, and capture the popup (blocked-ad
-   counter + whitelist button visible).
-3. Open the dashboard (popup → **Dashboard**) and capture the ad-blocking controls and
-   diagnostics panel.
-4. Crop/scale to the sizes above.
+Run `npm run screenshots` to build the current Chromium extension and regenerate
+`1-popup.png` and `2-dashboard.png` from the actual UI. The generator seeds synthetic local
+lifecycle events and a sample whitelist entry so the screens are populated; it seeds no ad-block
+signals and displays a zero counter. The sample profile keeps diagnostics, mute, and proxy disabled
+to match new-install defaults.
+
+After regeneration, visually inspect both images at full size. They should show the current
+version, the "Engine Signals" label, diagnostics off-by-default wording, and the accurate
+proxy failure/reload caveat before you upload them to either store.
 
 ## Checklist
 

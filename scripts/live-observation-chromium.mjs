@@ -20,7 +20,7 @@ const evidence = {
   popupOpened: false,
   optionsOpened: false,
   pages: [],
-  channelSwitchCompleted: false,
+  channelNavigationCompleted: false,
   diagnosticsDisabledStopsWrites: false
 };
 
@@ -43,10 +43,11 @@ async function observePage(page, pageCategory, destination) {
   const state = await page.evaluate(() => ({
     titlePresent: Boolean(document.title),
     videoPresent: Boolean(document.querySelector("video")),
-    adUiSignalPresent: Boolean(document.querySelector(
+    engineVersion: typeof window.twitchAdSolutionsVersion === "number" ? window.twitchAdSolutionsVersion : null,
+    adUiMarkerPresent: Boolean(document.querySelector(
       '[data-a-target="video-ad-label"], [data-a-target="video-ad-countdown"], [data-a-target="player-overlay-advertisement"]'
     ))
-  })).catch(() => ({ titlePresent: false, videoPresent: false, adUiSignalPresent: false }));
+  })).catch(() => ({ titlePresent: false, videoPresent: false, engineVersion: null, adUiMarkerPresent: false }));
   const after = await diagnosticEvents(options);
   evidence.pages.push({
     pageCategory,
@@ -65,11 +66,11 @@ try {
 
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
-  evidence.popupOpened = (await popup.title()).includes("TwitchShield");
+  evidence.popupOpened = /blockmaxxing/i.test(await popup.title());
 
   var options = await context.newPage();
   await options.goto(`chrome-extension://${extensionId}/options.html`);
-  evidence.optionsOpened = (await options.title()).includes("TwitchShield");
+  evidence.optionsOpened = /blockmaxxing/i.test(await options.title());
   const initial = await options.evaluate(async () => await chrome.storage.local.get("settings"));
   evidence.diagnosticsDefaultOff = !(initial.settings?.diagnosticMode ?? false);
   await options.locator("#btn-diagnostics-toggle").click();
@@ -77,7 +78,7 @@ try {
   const live = await context.newPage();
   await observePage(live, "live", "https://www.twitch.tv/monstercat");
   await observePage(live, "live-channel-switch", "https://www.twitch.tv/twitch");
-  evidence.channelSwitchCompleted = true;
+  evidence.channelNavigationCompleted = true;
 
   const vodIndex = await context.newPage();
   await vodIndex.goto("https://www.twitch.tv/monstercat/videos?filter=archives", { waitUntil: "domcontentloaded", timeout: 45_000 }).catch(() => undefined);
@@ -96,10 +97,21 @@ try {
   });
   await observePage(clips, "clip", clipDestination || "https://clips.twitch.tv/GiftedRespectfulParrotGOWSkull-17xBRPKKdDvr_3Wf");
 
-  const beforeDisable = (await diagnosticEvents(options)).length;
+  // Close extra Twitch tabs so their player observers cannot generate unrelated
+  // diagnostics while this probe measures the live page's disabled state.
+  await popup.close();
+  await vodIndex.close();
+  await clips.close();
   await options.locator("#btn-diagnostics-toggle").click();
+  await options.waitForFunction(() => document.querySelector("#btn-diagnostics-toggle")?.textContent === "Disabled", null, { timeout: 10_000 });
+  await options.waitForFunction(async () => {
+    const result = await chrome.storage.local.get("settings");
+    return result.settings?.diagnosticMode === false;
+  }, null, { timeout: 10_000 });
+  await options.waitForTimeout(1_000);
+  const beforeDisable = (await diagnosticEvents(options)).length;
   await live.reload({ waitUntil: "domcontentloaded" });
-  await live.waitForTimeout(2_000);
+  await live.waitForTimeout(3_000);
   evidence.diagnosticsDisabledStopsWrites = (await diagnosticEvents(options)).length === beforeDisable;
 } finally {
   await context.close();

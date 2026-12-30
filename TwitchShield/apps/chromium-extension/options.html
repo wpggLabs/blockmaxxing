@@ -211,7 +211,7 @@
           <div class="setting-row">
             <div class="setting-info">
               <span class="setting-label">blockmaxxing Status</span>
-              <span class="setting-desc">Enable or pause stream-level ad blocking on Twitch</span>
+              <span class="setting-desc">Enable or pause stream-level ad blocking on Twitch. Reload open Twitch tabs after changing blocking or whitelist settings.</span>
             </div>
             <button id="btn-status-toggle" class="btn">Active</button>
           </div>
@@ -219,7 +219,7 @@
           <div class="setting-row">
             <div class="setting-info">
               <span class="setting-label">Local Diagnostic Mode</span>
-              <span class="setting-desc">Store approved local event fields on this device; on by default, never leaves your device</span>
+              <span class="setting-desc">Optional local player-event log, off by default. Enable it only if you want to troubleshoot.</span>
             </div>
             <button id="btn-diagnostics-toggle" class="btn btn-secondary">Disabled</button>
           </div>
@@ -227,30 +227,33 @@
           <div class="setting-row">
             <div class="setting-info">
               <span class="setting-label">Mute during ad swap</span>
-              <span class="setting-desc">Briefly mute the player while the ad-free stream loads, to avoid any ad audio</span>
+              <span class="setting-desc">Briefly mute the player while it switches streams.</span>
             </div>
             <button id="btn-mute-toggle" class="btn btn-secondary">Disabled</button>
           </div>
 
           <div class="setting-row" style="align-items: flex-start;">
             <div class="setting-info">
-              <span class="setting-label">Proxy fallback <span class="badge" style="background: var(--accent-red); color: #fff; font-size: 9px; vertical-align: middle;">EXPERIMENTAL</span></span>
+              <span class="setting-label">Proxy mode <span class="badge" style="background: var(--accent-red); color: #fff; font-size: 9px; vertical-align: middle;">EXPERIMENTAL</span></span>
               <span class="setting-desc">
-                Route the stream playlist through your own luminous-ttv-compatible proxy instead of
-                the built-in engine. For advanced users when the default engine is temporarily broken.
-                It sends the channel name to the proxy you enter, may be blocked by Twitch's CSP, and
-                falls back to the normal request on error. Leave off unless you run a proxy.
+                Route matching Twitch playlist requests through a luminous-ttv-compatible proxy you
+                configure instead of the built-in engine. Use only a proxy you trust: its operator can
+                see the requests, channel name, and connection metadata, including your IP address.
+                Proxy URLs must use HTTPS.
+                If the proxy fails or Twitch blocks it, Twitch's original request is used; the built-in
+                engine does not take over. Reload open Twitch tabs after changing this setting.
               </span>
               <input type="text" id="input-proxy-url" placeholder="https://your-proxy.example.com" style="margin-top: 8px; width: 100%; background-color: var(--bg-surface); border: 1px solid var(--border-color); color: white; padding: 8px; border-radius: 6px; outline: none; font-size: 13px;">
+              <span id="proxy-status" role="status" style="display: block; margin-top: 6px; color: var(--accent-red); font-size: 12px;"></span>
             </div>
             <button id="btn-proxy-toggle" class="btn btn-secondary">Disabled</button>
           </div>
         </div>
 
         <div class="card">
-          <h2 class="card-title">Anonymized Technical Diagnostics Exporter</h2>
+          <h2 class="card-title">Local Technical Diagnostics Exporter</h2>
           <p style="font-size: 13px; color: var(--text-muted); margin-top: 0;">
-            Export approved local observation events. No cookies, tokens, headers, full URLs, account data, chat, HTML snapshots, or network payloads are stored.
+            Export local player events. Channel identifiers may appear when diagnostics are enabled. No cookies, tokens, headers, full URLs, chat, HTML snapshots, or network payloads are stored.
           </p>
           <textarea id="diag-export-area" readonly class="logs-box">Initializing local database logs...</textarea>
           <div style="display: flex; gap: 12px; margin-top: 12px;">
@@ -264,7 +267,7 @@
           <h2 class="card-title">Ads getting through? Report it</h2>
           <p style="font-size: 13px; color: var(--text-muted); margin-top: 0;">
             When Twitch changes something, ads can slip through until the engine is updated.
-            Copy a local debug report (no personal data, nothing uploaded) and open an issue so it can be fixed fast.
+            The report is copied locally; it may include browser details and recent channel names. Review it before sharing. Nothing is sent automatically.
           </p>
           <div style="display: flex; gap: 12px; align-items: center;">
             <button id="btn-copy-report" class="btn">Copy debug report</button>
@@ -278,7 +281,7 @@
         <div class="card">
           <h2 class="card-title">Whitelisted Channels</h2>
           <p style="font-size: 12px; color: var(--text-muted); margin-top: 0;">
-            Ad blocking is disabled for channels in this list, so you can support your favorite streamers by letting their ads play.
+            Ad blocking is disabled for channels in this list, so you can support your favorite streamers by letting their ads play. Reload an already-open Twitch tab after adding or removing a channel.
           </p>
           <div style="display: flex; gap: 6px; margin-bottom: 12px;">
             <input type="text" id="input-whitelist" placeholder="e.g. shroud" style="flex: 1; background-color: var(--bg-surface); border: 1px solid var(--border-color); color: white; padding: 8px; border-radius: 6px; outline: none; font-size: 13px;">
@@ -291,14 +294,14 @@
 
         <div class="card" style="font-size: 13px;">
           <h2 class="card-title">Important Privacy Disclosure</h2>
-          <p>blockmaxxing runs <strong>entirely locally</strong>. It is free of:</p>
+          <p>blockmaxxing is <strong>local-first</strong>, with no developer-operated backend or telemetry. It is free of:</p>
           <ul style="padding-left: 20px; color: var(--text-muted);">
             <li>External trackers / telemetry</li>
             <li>Centralized web analytics</li>
             <li>Paid referral or ad affiliate networks</li>
           </ul>
           <p>
-            This extension utilizes host permissions solely on Twitch domains in order to inject clean player wrapper overlays and clean manifest streams.
+            The built-in engine communicates with Twitch. An optional HTTPS proxy is used only when you configure one; its operator may receive matching playlist requests and connection metadata, including your IP address. Host access is limited to Twitch domains.
           </p>
         </div>
       </div>

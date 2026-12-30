@@ -1,23 +1,34 @@
 /*
  * blockmaxxing — experimental proxy engine (opt-in).
  *
- * When the user enables the proxy fallback and supplies a luminous-ttv-compatible proxy
- * URL, this reroutes the Twitch HLS master-playlist request (usher.ttvnw.net) through the
- * proxy, which returns an ad-free playlist. It is injected INSTEAD of the bundled
- * client-side engine, and reads its proxy URL from its own <script src> query string.
+ * When the user enables the proxy mode and supplies a luminous-ttv-compatible HTTPS proxy
+ * URL, this reroutes matching Twitch HLS channel-playlist requests through that proxy. It is
+ * injected INSTEAD of the bundled client-side engine, and reads its URL from the script query.
  *
- * Fails safe: on any proxy error it falls back to Twitch's normal request, so enabling it
- * can never leave the player worse off than an unproxied fetch. It may be blocked by the
- * page's connect-src CSP on some Twitch pages — hence "experimental".
+ * If the proxy responds with an error or the request fails, the original Twitch request is
+ * retried; the built-in engine is NOT activated, so ads may not be blocked. Twitch's CSP may
+ * also block proxy requests. A successful proxy fetch emits an indicative engine signal.
  */
 (function () {
   "use strict";
 
+  function isAllowedProxyUrl(value) {
+    try {
+      if (!value || /[?#]/.test(value)) return false;
+      var url = new URL(value);
+      if (!url.hostname || url.username || url.password || url.search || url.hash) return false;
+      return url.protocol === "https:";
+    } catch (e) {
+      return false;
+    }
+  }
+
   var PROXY = "";
   try {
-    PROXY = (new URL(document.currentScript.src).searchParams.get("proxy") || "").replace(/\/+$/, "");
+    PROXY = new URL(document.currentScript.src).searchParams.get("proxy") || "";
   } catch (e) { /* no-op */ }
-  if (!PROXY) return;
+  if (!isAllowedProxyUrl(PROXY)) return;
+  PROXY = PROXY.replace(/\/+$/, "");
 
   // Worker-scope hook: stringified and injected into the Twitch player worker.
   function workerProxyHook(proxyUrl) {

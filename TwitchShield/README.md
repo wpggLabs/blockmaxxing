@@ -6,11 +6,9 @@ The repository-root `README.md` contains build, test, packaging, and side-loadin
 
 - `apps/chromium-extension/`: Chromium manifest, HTML, and TypeScript entry points.
 - `apps/firefox-extension/`: Firefox manifest, HTML, and TypeScript entry points.
-- `packages/core/`: shared settings and local-storage code.
-- `packages/rules/`: local request rules and player-detection helpers.
-- `packages/test-fixtures/`: simulation-only test fixtures.
+- `packages/core/src/`: shared settings, storage, proxy validation, observation, and signal checks.
 - `tests/`: unit, build-integrity, and browser smoke tests.
-- `docs/`: Windows commands, test status, and research notes.
+- `docs/`: current test-status report and Windows commands.
 
 Generated files are written to the repository-root `build/` directory. Do not load the source folders directly as unpacked extensions.
 

@@ -35,8 +35,8 @@ function banner(version) {
  * See the vendor/NOTICE file for the upstream license.
  *
  * Local modifications: userscript metadata header removed; a 'twitchshield:blocked'
- * window event is dispatched when an ad is detected and the stream is swapped, so the
- * extension can surface an accurate blocked-ad count.
+ * window event is dispatched when the engine asks Twitch to reload the player to switch
+ * streams. This is an indicative engine signal, not an exact count of individual ads.
  */
 `;
 }

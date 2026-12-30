@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Diagnostics are off by default; a one-time upgrade migration disables the ambiguous legacy value while preserving other settings and saved logs.
+- Proxy URLs require HTTPS. Proxy failures retry Twitch's original request rather than switching back to the built-in engine.
+- The toolbar count and diagnostic status describe indicative engine signals, not an exact number of ads.
+- Popup and options now label the toggle as a setting, not proof that an ad was blocked; the popup explains when local diagnostics are off.
+- The live-check harness now requires an observed engine signal and recovered playback; no-ad runs are skipped as inconclusive.
+
+### Fixed
+
+- Ignore page-world ad-block signals while blocking is paused or the current channel is whitelisted, including after single-page-app navigation.
+- Validate engine reports from this extension's Twitch frames without rejecting legitimate embedded-player frames or changed SPA routes.
+
 ## [1.0.3] - 2026-07-03
 
 ### Fixed
@@ -26,8 +39,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Toolbar badge counter** showing the number of ads blocked on the current tab
-  (uBlock-style), reset on navigation.
+- **Toolbar badge counter** showing indicative engine-signal events on the current tab
+  (not an exact per-ad count), reset on navigation.
 - **Automated engine updates**: a weekly GitHub Action refreshes the vendored engine from
   upstream, bumps the version, and opens a PR when it changes.
 - **Auto-release on merge**: merging a version-bumping change to `main` builds, validates,
@@ -35,8 +48,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **"Skipping ad…" overlay** shown briefly when an ad is blocked.
 - **"Report a problem"** button in the dashboard that copies a local, no-upload debug
   report and links to a new GitHub issue.
-- **Experimental opt-in proxy fallback** (off by default): route the playlist through your
-  own luminous-ttv-compatible proxy when the built-in engine is temporarily broken.
+- **Experimental opt-in HTTPS proxy mode** (off by default): route matching playlist requests
+  through a proxy you configure. It replaces the built-in engine; failures retry Twitch's
+  original request rather than activating the built-in engine.
 
 ## [1.0.1] - 2026-07-03
 

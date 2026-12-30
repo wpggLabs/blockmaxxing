@@ -2,7 +2,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
 /**
- * Keep the version in sync across package.json, both manifests, and the popup badge.
+ * Keep the version in sync across package metadata, both manifests, and popup badges.
  *
  *   node scripts/bump-version.mjs 1.0.1
  */
@@ -40,7 +40,16 @@ async function patchJson(path, mutate) {
   console.log(`updated ${path}`);
 }
 
+const packageJson = JSON.parse(await readFile(resolve("package.json"), "utf8"));
 await patchJson("package.json", (json) => { json.version = version; });
+await patchJson("package-lock.json", (json) => {
+  json.name = packageJson.name;
+  json.version = version;
+  if (json.packages?.[""]) {
+    json.packages[""].name = packageJson.name;
+    json.packages[""].version = version;
+  }
+});
 for (const manifest of manifests) await patchJson(manifest, (json) => { json.version = version; });
 
 for (const popup of popups) {

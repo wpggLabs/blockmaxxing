@@ -8,6 +8,8 @@ import {
 
 const MAX_DIAGNOSTICS = 200;
 const VALID_CHANNEL = /^[a-z0-9_]{1,25}$/;
+const DIAGNOSTIC_CONSENT_VERSION = 1;
+const LOCAL_DIAGNOSTIC_CONSENT_VERSION_KEY = "ts_diagnostic_consent_version";
 
 export class TwitchShieldStorage {
   private static isExtensionStorage(): boolean {
@@ -16,12 +18,39 @@ export class TwitchShieldStorage {
 
   public static async getSettings(): Promise<ExtensionSettings> {
     if (this.isExtensionStorage()) {
-      const result = await chrome.storage.local.get("settings");
-      return { ...DEFAULT_SETTINGS, ...(result.settings || {}) };
+      const result = await chrome.storage.local.get(["settings", "diagnosticConsentVersion"]);
+      const settings = { ...DEFAULT_SETTINGS, ...(result.settings || {}) };
+      let needsSave = false;
+      const needsConsentMigration = result.diagnosticConsentVersion !== DIAGNOSTIC_CONSENT_VERSION;
+      if (needsConsentMigration) {
+        // Before consent was versioned, `true` could be either the shipped default
+        // or an explicit user choice. Conservatively reset only diagnostics once.
+        settings.diagnosticMode = false;
+        needsSave = true;
+      }
+      if (needsSave) {
+        await chrome.storage.local.set({
+          settings,
+          ...(needsConsentMigration ? { diagnosticConsentVersion: DIAGNOSTIC_CONSENT_VERSION } : {})
+        });
+      }
+      return settings;
     }
     if (typeof localStorage !== "undefined") {
       try {
-        return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem("ts_settings") || "{}") };
+        const settings = { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem("ts_settings") || "{}") };
+        let needsSave = false;
+        const needsConsentMigration = localStorage.getItem(LOCAL_DIAGNOSTIC_CONSENT_VERSION_KEY) !== String(DIAGNOSTIC_CONSENT_VERSION);
+        if (needsConsentMigration) {
+          // See the extension-storage migration above. Preserve all other local settings and data.
+          settings.diagnosticMode = false;
+          needsSave = true;
+        }
+        if (needsSave) localStorage.setItem("ts_settings", JSON.stringify(settings));
+        if (needsConsentMigration) {
+          localStorage.setItem(LOCAL_DIAGNOSTIC_CONSENT_VERSION_KEY, String(DIAGNOSTIC_CONSENT_VERSION));
+        }
+        return settings;
       } catch {
         return { ...DEFAULT_SETTINGS };
       }
@@ -31,9 +60,13 @@ export class TwitchShieldStorage {
 
   public static async saveSettings(settings: ExtensionSettings): Promise<void> {
     if (this.isExtensionStorage()) {
-      await chrome.storage.local.set({ settings });
+      await chrome.storage.local.set({
+        settings,
+        diagnosticConsentVersion: DIAGNOSTIC_CONSENT_VERSION
+      });
     } else if (typeof localStorage !== "undefined") {
       localStorage.setItem("ts_settings", JSON.stringify(settings));
+      localStorage.setItem(LOCAL_DIAGNOSTIC_CONSENT_VERSION_KEY, String(DIAGNOSTIC_CONSENT_VERSION));
     }
   }
 
@@ -115,6 +148,7 @@ export class TwitchShieldStorage {
     } else if (typeof localStorage !== "undefined") {
       localStorage.removeItem("ts_settings");
       localStorage.removeItem("ts_diagnostics");
+      localStorage.removeItem(LOCAL_DIAGNOSTIC_CONSENT_VERSION_KEY);
     }
   }
 }

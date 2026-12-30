@@ -1,5 +1,6 @@
 import { TwitchShieldStorage } from "../../packages/core/src/storage.js";
 import { isObservationDisabled } from "../../packages/core/src/observation.js";
+import { isAllowedProxyUrl } from "../../packages/core/src/proxy.js";
 import {
   BrowserTarget,
   DiagnosticEventInput,
@@ -23,7 +24,7 @@ function injectAdBlockEngine(): void {
   if (engineInjected) return;
   engineInjected = true;
   try {
-    const useProxy = settings.proxyEnabled && /^https?:\/\//i.test(settings.proxyUrl);
+    const useProxy = settings.proxyEnabled && isAllowedProxyUrl(settings.proxyUrl);
     const src = useProxy
       ? `${chrome.runtime.getURL("proxy-engine.js")}?proxy=${encodeURIComponent(settings.proxyUrl)}`
       : chrome.runtime.getURL("vendor/twitch-adblock-engine.js");
@@ -141,13 +142,18 @@ function showSkipOverlay(): void {
 }
 
 /**
- * Fired by the vendored engine (via a `twitchshield:blocked` window event) each time it
- * detects a stitched ad and swaps to a clean stream — a real block, not a DOM guess.
+ * Fired by the page-world engine via `twitchshield:blocked`: the built-in engine reports player
+ * reloads, while proxy mode reports successful proxied playlist fetches. These are indicative
+ * engine signals, not per-ad counts, and any script on the page can dispatch the event.
  */
 function onAdBlocked(): void {
+  // Twitch is a single-page app: re-read the route so a channel opened without a reload is judged
+  // by its own whitelist entry, and honor "paused" / "whitelisted" at event time, not only at page load.
+  derivePageContext();
+  if (blockingDisabled()) return;
   muteThroughAd();
   showSkipOverlay();
-  chrome.runtime.sendMessage({ action: "adBlocked", channel, pageCategory }).catch(() => undefined);
+  chrome.runtime.sendMessage({ action: "adBlocked", browserTarget: __BROWSER_TARGET__, channel, pageCategory }).catch(() => undefined);
 }
 
 async function start(): Promise<void> {

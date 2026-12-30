@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Privacy Policy — blockmaxxing</title>
-    <meta name="description" content="blockmaxxing collects and transmits no data. Everything runs locally in your browser." />
+    <meta name="description" content="blockmaxxing has no developer-operated backend or telemetry. Local data stays in browser storage; an optional user-configured proxy receives matching stream requests." />
     <meta name="theme-color" content="#9146ff" />
     <style>
       :root {
@@ -50,36 +50,50 @@
         blockmaxxing
       </div>
       <h1>Privacy Policy</h1>
-      <div class="updated">Last updated: 3 July 2026</div>
+      <div class="updated">Last updated: 19 October 2026</div>
 
       <div class="card">
-        <strong>Summary:</strong> blockmaxxing collects no personal data, has no backend, and
-        transmits nothing to us or any third party. Everything runs locally in your browser.
+        <strong>Summary:</strong> blockmaxxing has no developer-operated backend or telemetry.
+        The built-in engine processes streams in your browser and communicates with Twitch. If
+        you configure the optional proxy, matching playlist requests also go to that server.
       </div>
 
       <h2>What we collect</h2>
-      <p>Nothing. blockmaxxing has no analytics, no telemetry, no accounts, and no servers.
-      We do not collect, store, or transmit any personal or usage data.</p>
+      <p>We operate no analytics, telemetry, accounts, or backend servers and receive no usage
+      reports. Settings, your channel whitelist, the engine-signal counter, and optional
+      diagnostics are stored in browser-local extension storage. We do not operate or control
+      a proxy you configure.</p>
 
       <h2>Data stored on your device</h2>
-      <p>The extension saves the following only in your browser's local extension storage,
-      on your device, and never sends it anywhere:</p>
+      <p>The extension saves the following in your browser's local extension storage. We do not
+      upload this storage to the project maintainers; the optional proxy sends matching stream
+      requests independently as described below.</p>
       <ul>
         <li>Your settings — whether blocking is on, your channel whitelist, and options.</li>
-        <li>A count of ads blocked.</li>
+        <li>Channel identifiers may also appear in local diagnostic events when diagnostics are enabled.</li>
+        <li>An indicative engine-signal count. This is not an exact count of individual ads:
+          one ad break may create more than one signal, and the page event can be forged.</li>
         <li>An optional, on-device diagnostic log of technical player events (e.g. "video playing").
           It contains no cookies, tokens, account data, chat, full URLs, or page contents,
           and you can clear it at any time from the dashboard.</li>
       </ul>
+      <p>The user-triggered <strong>Copy debug report</strong> action copies a report to your clipboard locally;
+      it is not uploaded automatically. It contains your browser user agent, extension version,
+      limited settings, the indicative signal total, and up to 20 recent events, which may contain
+      channel identifiers. Review it before sharing.</p>
+      <p>On upgrade, a one-time migration disables the old diagnostic setting because its saved
+      value could not distinguish the previous default from explicit opt-in. Existing logs and
+      all other settings are retained; you can enable diagnostics again at any time.</p>
 
       <h2>Network requests</h2>
-      <p>blockmaxxing communicates only with Twitch's own services (such as
-      <code>gql.twitch.tv</code> and <code>usher.ttvnw.net</code>) as part of loading an
-      ad-free stream — the same servers your browser already contacts to watch Twitch.</p>
-      <p>The optional, off-by-default <strong>proxy fallback</strong> is the only exception:
-      if you choose to enable it and enter a proxy URL, the extension sends the current
-      channel name to the proxy server you configured. This is entirely your choice and is
-      disabled by default.</p>
+      <p>With the built-in engine, blockmaxxing communicates with Twitch services such as
+      <code>gql.twitch.tv</code> and <code>usher.ttvnw.net</code> as part of loading a stream.</p>
+      <p>The optional, off-by-default <strong>proxy mode</strong> routes matching Twitch channel
+      playlist requests through the HTTPS proxy URL you configure. That server can see the
+      channel and ordinary connection metadata, including your IP address. The proxy replaces
+      the built-in engine; if it fails or Twitch blocks it, the extension retries Twitch's
+      original request and ad blocking may not work until you disable the proxy and reload the
+      Twitch tab. Enable this only for a proxy you trust.</p>
 
       <h2>Permissions</h2>
       <ul>
@@ -89,8 +103,10 @@
       </ul>
 
       <h2>Third parties</h2>
-      <p>We do not sell, share, or transfer any data to third parties, because we do not
-      collect any. The extension is open source and can be audited in full.</p>
+      <p>We do not sell or transfer data to services we operate because we do not collect it.
+      If you configure a proxy, its operator receives the requests described above and handles
+      them under that operator's own practices. Browser-store providers also have their own
+      privacy practices. The extension is open source and can be audited in full.</p>
 
       <h2>Contact</h2>
       <p>Questions? Open an issue at

@@ -3,15 +3,15 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>blockmaxxing — block Twitch ads, privately</title>
+    <title>blockmaxxing — local stream-level ad blocking for Twitch</title>
     <meta
       name="description"
-      content="Local-first browser extension that removes stream-level (SSAI) Twitch ads. Chrome & Firefox, no backend, no telemetry, open source."
+      content="Local-first browser extension that attempts to remove stream-level (SSAI) Twitch ads. Chrome & Firefox, no developer backend or telemetry, open source."
     />
-    <meta property="og:title" content="blockmaxxing" />
+    <meta property="og:title" content="blockmaxxing — local stream-level ad blocking for Twitch" />
     <meta
       property="og:description"
-      content="Block Twitch ads locally in your browser. Chrome & Firefox, no backend, no telemetry, open source."
+      content="Attempts local stream-level ad blocking for Twitch. Chrome & Firefox, no developer backend or telemetry, open source."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://wpgglabs.github.io/blockmaxxing/" />
@@ -20,10 +20,10 @@
       content="https://raw.githubusercontent.com/wpggLabs/blockmaxxing/main/TwitchShield/assets/store/promo-tile.svg"
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="blockmaxxing — block Twitch ads, privately" />
+    <meta name="twitter:title" content="blockmaxxing — local stream-level ad blocking for Twitch" />
     <meta
       name="twitter:description"
-      content="Local-first Chrome & Firefox extension that removes stream-level Twitch ads. No backend, no telemetry."
+      content="Local-first Chrome & Firefox extension that attempts to remove stream-level Twitch ads. No developer-operated backend or telemetry."
     />
     <meta name="theme-color" content="#9146ff" />
     <style>
@@ -129,8 +129,7 @@
         </svg>
         <h1 class="logo">block<span class="grad">maxxing</span></h1>
         <p class="tagline">
-          Watch Twitch <strong>without the ads</strong> — a local-first extension that removes
-          stream-level ads directly in your browser.
+          Local, stream-level ad blocking for Twitch. Results depend on Twitch's current ad delivery.
         </p>
         <div class="badges">
           <span class="badge">Chrome · Firefox</span>
@@ -148,7 +147,7 @@
         <img
           class="shot"
           src="https://raw.githubusercontent.com/wpggLabs/blockmaxxing/main/TwitchShield/assets/store/promo-tile.svg"
-          alt="blockmaxxing — block Twitch ads, privately"
+          alt="blockmaxxing — local-first stream-level Twitch ad blocking"
         />
       </div>
     </header>
@@ -157,12 +156,12 @@
       <div class="wrap">
         <h2>What it does</h2>
         <div class="grid">
-          <div class="card"><h3>🛡️ Stream-level blocking</h3><p>Intercepts the HLS playlist inside the player and swaps out ad segments — the technique that works against Twitch's server-side ad insertion.</p></div>
-          <div class="card"><h3>🔒 Truly private</h3><p>No backend, no analytics, no accounts. Everything runs on your device and talks only to Twitch's own APIs.</p></div>
-          <div class="card"><h3>✅ Whitelist favorites</h3><p>Support the streamers you love — whitelist any channel with one click to let their ads play.</p></div>
+          <div class="card"><h3>🛡️ Stream-level blocking</h3><p>Processes HLS playlists inside the player and attempts to switch to a clean backup stream when stitched ads are detected. Results depend on Twitch's current delivery. Reload open tabs after changing blocking, proxy, or whitelist settings.</p></div>
+          <div class="card"><h3>🔒 Local by default</h3><p>No developer-operated backend, analytics, or accounts. The built-in engine talks to Twitch. An optional HTTPS proxy is off by default; the server you choose can see matching playlist requests, the channel, and connection metadata including your IP address. A proxy failure retries Twitch's original request, not the built-in engine.</p></div>
+          <div class="card"><h3>✅ Whitelist favorites</h3><p>Support the streamers you love — whitelist a channel to let its ads play. Reload an already-open tab after changing the list.</p></div>
           <div class="card"><h3>🧩 Chrome &amp; Firefox</h3><p>One codebase, both browsers, both on Manifest V3. Reproducible builds you can inspect and package yourself.</p></div>
-          <div class="card"><h3>📊 On-device diagnostics</h3><p>Optional, opt-in event log stored only in your browser. Nothing ever leaves your machine.</p></div>
-          <div class="card"><h3>🛠️ One-file to patch</h3><p>Every Twitch-dependent value lives in a single config module, so keeping up with Twitch is a one-commit change.</p></div>
+          <div class="card"><h3>📊 On-device diagnostics</h3><p>Optional player-event log, off by default and stored only in your browser. Channel names can appear in enabled logs.</p></div>
+          <div class="card"><h3>🔢 Indicative activity</h3><p>The toolbar count tracks engine signals, not individual ads; one ad break can produce multiple signals, and page scripts can forge the event.</p></div>
         </div>
       </div>
     </section>
@@ -172,8 +171,8 @@
         <h2>Install in one click</h2>
         <div class="steps">
           <div class="step"><span class="n"></span><div><strong>Get it from your browser's store.</strong> <a href="https://chromewebstore.google.com/detail/ibkcleanjahcmbnmhogeampmhoakejfd">Add to Chrome</a> or <a href="https://addons.mozilla.org/en-US/firefox/addon/blockmaxxing-ad-blocker/">Add to Firefox</a>.</div></div>
-          <div class="step"><span class="n"></span><div><strong>Watch ad-free.</strong> Open any Twitch channel. Click the toolbar icon for blocked-ad stats or to whitelist a channel.</div></div>
-          <div class="step"><span class="n"></span><div><strong>Prefer to build it yourself?</strong> Clone the repo, run <code>npm install</code> then <code>npm run extension:build</code>, and load <code>build/chromium</code> or <code>build/firefox/manifest.json</code> unpacked.</div></div>
+          <div class="step"><span class="n"></span><div><strong>Open Twitch and configure your whitelist.</strong> The extension attempts to switch streams when a clean backup is available. The toolbar shows indicative engine signals; reload an already-open tab after changing the whitelist.</div></div>
+          <div class="step"><span class="n"></span><div><strong>Prefer to build it yourself?</strong> Clone the repo, run <code>npm ci</code> then <code>npm run extension:build</code>, and load <code>build/chromium</code> or <code>build/firefox/manifest.json</code> unpacked.</div></div>
         </div>
       </div>
     </section>
@@ -184,8 +183,8 @@
         <table>
           <tr><th>Layer</th><th>Responsibility</th></tr>
           <tr><td><code>vendor engine</code></td><td>Hooks the player's HLS worker, detects stitched ad segments, and swaps to a clean backup stream. Vendored from the MIT-licensed TwitchAdSolutions project.</td></tr>
-          <tr><td><code>content.ts</code></td><td>Injects the engine at <code>document_start</code> when enabled and the channel is not whitelisted, and counts real block events.</td></tr>
-          <tr><td><code>background.ts</code></td><td>Persists settings and the blocked-ad counter, and syncs changes to open tabs.</td></tr>
+          <tr><td><code>content.ts</code></td><td>Injects the selected engine at <code>document_start</code> when enabled and not whitelisted; reports best-effort page-world engine signals.</td></tr>
+          <tr><td><code>background.ts</code></td><td>Persists settings and an indicative engine-signal count, and syncs settings to open tabs. Reload open Twitch tabs after changing blocking, proxy, or whitelist settings; an injected page-world engine cannot be removed in place.</td></tr>
         </table>
       </div>
     </section>
@@ -194,11 +193,11 @@
       <div class="wrap">
         <h2>Honest expectations</h2>
         <p class="note">
-          No Twitch ad blocker is perfect. Twitch stitches ads into the video stream and actively
-          changes how it works, so any blocker — this one included — will occasionally let an ad
-          through until it is updated. blockmaxxing blocks the large majority of ads and is designed
-          to be easy to patch. It does not modify your account or act on your behalf beyond loading
-          an ad-free stream.
+          Twitch changes its ad delivery and behavior over time, so effectiveness can vary and
+          ads may get through. The automated suite does not establish a live success rate; the
+          manual live check is inconclusive unless it observes an ad break. blockmaxxing does not
+          modify your account. Its badge is only an indicative engine signal, not proof of an ad
+          being removed.
         </p>
       </div>
     </section>

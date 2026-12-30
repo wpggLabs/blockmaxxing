@@ -1,6 +1,7 @@
 import { TwitchShieldStorage } from "../../packages/core/src/storage.js";
+import { isTrustedAdBlockedSignal } from "../../packages/core/src/ad-blocked-signal.js";
 
-// Per-tab blocked-ad counts drive the toolbar badge (uBlock-style).
+// Per-tab best-effort engine-signal counts drive the toolbar badge (not an exact ad count).
 const tabAdCounts = new Map<number, number>();
 
 function paintBadge(tabId: number, count: number): void {
@@ -46,6 +47,10 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   }
 
   if (request.action === "adBlocked") {
+    if (!isTrustedAdBlockedSignal(sender, chrome.runtime.id)) {
+      sendResponse({ success: false });
+      return false;
+    }
     const tabId = sender.tab?.id;
     if (typeof tabId === "number") {
       const tabTotal = (tabAdCounts.get(tabId) ?? 0) + 1;
@@ -59,7 +64,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         browserTarget: request.browserTarget ?? "unknown",
         pageCategory: request.pageCategory ?? "unknown",
         channel: request.channel,
-        status: `Stitched ad detected and swapped to a clean stream. Total blocked: ${total}.`
+        status: `Ad-block engine reported an event. Total signals: ${total}.`
       });
       sendResponse({ success: true, total });
     })();

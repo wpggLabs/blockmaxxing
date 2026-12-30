@@ -53,7 +53,7 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
   autoRecoveryEnabled: false,
   muteDuringAds: false,
   lowQualityDuringAds: false,
-  diagnosticMode: true,
+  diagnosticMode: false,
   proxyEnabled: false,
   proxyUrl: ""
 };

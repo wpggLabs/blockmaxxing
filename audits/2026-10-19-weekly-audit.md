@@ -1,5 +1,7 @@
 # WEEKLY PROJECT AUDIT — blockmaxxing
 
+> **Historical snapshot (2026-10-19):** Superseded by releases `v1.0.4` and `v1.0.5`. See [STATUS.md](../STATUS.md) for current project, security, and store state.
+
 **Audit date:** 2026-10-19  
 **Audit scope:** SINGLE PROJECT  
 **Project stage:** PRODUCTION / release preparation  
@@ -142,7 +144,7 @@ Checked 2026-10-19:
 
 ### DELETE
 
-- Removed the obsolete root `codxeaudit08102026.md` at the user’s request after creating and SHA-256-verifying a timestamped backup: `C:\Users\wpgg\AppData\Local\hermes\cache\scratch\blockmaxxing-codexaudit-backup-20261019-181235\codxeaudit08102026.md` (SHA-256 `3523d92a29de98d293fa9c5244cf5d5fe8dc0d3962417a34ade1731b7c577096`). The new `audits/2026-10-19-weekly-audit.md` is the canonical tracked audit.
+- Removed the obsolete root `codxeaudit08102026.md` at the user’s request after creating and SHA-256-verifying a timestamped backup: `<local-backup-dir>/blockmaxxing-codexaudit-backup-20261019-181235/codxeaudit08102026.md` (SHA-256 `3523d92a29de98d293fa9c5244cf5d5fe8dc0d3962417a34ade1731b7c577096`). The new `audits/2026-10-19-weekly-audit.md` is the canonical tracked audit.
 - No product code or dependency should be deleted solely for cleanup in this pass.
 
 ### DEFER

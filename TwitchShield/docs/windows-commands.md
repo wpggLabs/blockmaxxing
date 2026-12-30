@@ -14,16 +14,16 @@ npm run pack:firefox
 npm run screenshots
 ```
 
-Check upstream `ryanbr/TwitchAdSolutions` freshness (read-only; never modifies files):
+Check upstream `Helli24/TwitchAdSolutions` freshness (read-only; never modifies files):
 
 ```powershell
-node scripts/update-engine.mjs --check --strategy video-swap-new
+node scripts/update-engine.mjs --check --strategy helli24-vaft
 ```
 
 Apply an explicitly reviewed upstream commit SHA:
 
 ```powershell
-node scripts/update-engine.mjs --commit <40-hex-sha> --strategy video-swap-new
+node scripts/update-engine.mjs --commit <40-hex-sha> --strategy helli24-vaft
 ```
 
 Generated unpacked extensions are under `build/`. Deterministic ZIP archives are under `artifacts/`.

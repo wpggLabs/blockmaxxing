@@ -101,7 +101,7 @@ PRIVATE BY DESIGN
 • Open source (MIT) — read every line
 
 HONEST NOTE
-Twitch changes how it serves ads frequently, so effectiveness varies and ads may get through. When every backup player type carries ads on a channel with public broadcasts enabled, blockmaxxing switches to Twitch's live recording (slightly behind live) to keep video playing before returning to live when the break ends; on channels without accessible public recordings, it strips ad segments (brief blank/loading screen) until the break ends. No blocker guarantees 100% ad removal. The toolbar count is an indicative engine signal, not proof of an ad being removed.
+Twitch changes how it serves ads frequently, so effectiveness varies and ads may get through. blockmaxxing targets server-side inserted (SSAI) stream ads; separate client-side inserted (CSAI) ads (e.g., gcdn.2mdn.net) may still appear. When every backup player type carries ads on a channel with public broadcasts enabled, blockmaxxing switches to Twitch's live recording (slightly behind live, ~5–25s) to keep video playing before returning to live when the break ends; on channels without accessible public recordings (HTTP 403), it strips ad segments (brief blank/loading screen) until the break ends. No blocker guarantees 100% ad removal. The toolbar count is an indicative engine signal, not proof of an ad being removed.
 
 Not affiliated with or endorsed by Twitch Interactive, Inc.
 ```

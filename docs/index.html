@@ -6,25 +6,28 @@
     <title>blockmaxxing — local stream-level ad blocking for Twitch</title>
     <meta
       name="description"
-      content="Local-first browser extension that attempts to remove stream-level (SSAI) Twitch ads. Chrome & Firefox, no developer backend or telemetry, open source."
+      content="Local-first browser extension that attempts to reduce stream-level (SSAI) Twitch ads in Chrome, Edge, and Firefox. No developer backend or telemetry, MIT open source."
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239146ff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'/%3E%3Cpath d='M9 12l2 2 4-4'/%3E%3C/svg%3E"
     />
     <meta property="og:title" content="blockmaxxing — local stream-level ad blocking for Twitch" />
     <meta
       property="og:description"
-      content="Attempts local stream-level ad blocking for Twitch. Chrome & Firefox, no developer backend or telemetry, open source."
+      content="Attempts local stream-level (SSAI) ad blocking for Twitch in Chrome, Edge &amp; Firefox. No developer backend or telemetry, MIT open source."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://wpgglabs.github.io/blockmaxxing/" />
-    <meta
-      property="og:image"
-      content="https://wpgglabs.github.io/blockmaxxing/promo-tile.png"
-    />
+    <meta property="og:image" content="https://wpgglabs.github.io/blockmaxxing/promo-tile.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="blockmaxxing — local stream-level ad blocking for Twitch" />
     <meta
       name="twitter:description"
-      content="Local-first Chrome & Firefox extension that attempts to remove stream-level Twitch ads. No developer-operated backend or telemetry."
+      content="Local-first Chrome, Edge &amp; Firefox extension that attempts to reduce stream-level (SSAI) Twitch ads. No developer backend or telemetry."
     />
+    <meta name="twitter:image" content="https://wpgglabs.github.io/blockmaxxing/promo-tile.png" />
     <meta name="theme-color" content="#9146ff" />
     <style>
       :root {
@@ -32,7 +35,7 @@
         --panel: #131824;
         --panel-2: #1a2030;
         --text: #e6e9ef;
-        --muted: #97a0b3;
+        --muted: #9aa4b8;
         --brand: #9146ff;
         --accent: #3ecf8e;
         --border: #232a3a;
@@ -49,6 +52,7 @@
       }
       a { color: var(--accent); text-decoration: none; }
       a:hover { text-decoration: underline; }
+      a:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
       header.hero {
         text-align: center;
@@ -68,7 +72,7 @@
         background-clip: text;
         color: transparent;
       }
-      .tagline { font-size: 20px; color: var(--muted); max-width: 640px; margin: 14px auto 26px; }
+      .tagline { font-size: 20px; color: var(--muted); max-width: 660px; margin: 14px auto 26px; }
       .badges { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 26px; }
       .badge {
         font-size: 12px; color: var(--muted);
@@ -85,10 +89,12 @@
       .btn.primary:hover { filter: brightness(1.08); text-decoration: none; }
       .btn.ghost { background: var(--panel); color: var(--text); }
       .btn.ghost:hover { background: var(--panel-2); text-decoration: none; }
+      .sub-note { font-size: 13px; color: var(--muted); margin: 14px auto 0; max-width: 640px; }
       .shot {
-        width: 100%; max-width: 520px; margin: 44px auto 0; display: block;
+        width: 100%; max-width: 520px; margin: 40px auto 0; display: block;
         border-radius: var(--radius); border: 1px solid var(--border);
         box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+        height: auto;
       }
       section { padding: 56px 0; border-top: 1px solid var(--border); }
       h2 { font-size: 26px; margin: 0 0 24px; letter-spacing: -0.01em; }
@@ -115,35 +121,40 @@
       .note {
         background: var(--panel); border: 1px solid var(--border);
         border-left: 3px solid var(--brand); border-radius: 10px;
-        padding: 14px 16px; color: var(--muted); font-size: 14px;
+        padding: 16px 18px; color: var(--muted); font-size: 14px;
       }
+      .note ul { margin: 8px 0 0; padding-left: 20px; }
+      .note li { margin: 6px 0; }
       footer { padding: 40px 0 60px; color: var(--muted); font-size: 13px; text-align: center; border-top: 1px solid var(--border); }
     </style>
   </head>
   <body>
     <header class="hero">
       <div class="wrap">
-        <svg class="shield" width="66" height="66" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg class="shield" width="66" height="66" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
           <path d="M9 12l2 2 4-4" />
         </svg>
         <h1 class="logo">block<span class="grad">maxxing</span></h1>
         <p class="tagline">
-          Local, stream-level ad blocking for Twitch. Results depend on Twitch's current ad delivery.
+          Local, stream-level (SSAI) ad blocking for Twitch. Results depend on Twitch's current ad delivery.
         </p>
         <div class="badges">
-          <span class="badge">Chrome · Firefox</span>
+          <span class="badge">Chrome · Edge · Firefox 140+ (Android 142+)</span>
           <span class="badge">Manifest V3</span>
           <span class="badge">TypeScript</span>
-          <span class="badge">No backend</span>
+          <span class="badge">No developer backend</span>
           <span class="badge">No telemetry</span>
           <span class="badge">MIT</span>
         </div>
         <div class="cta">
-          <a class="btn primary" href="https://chromewebstore.google.com/detail/ibkcleanjahcmbnmhogeampmhoakejfd">Add to Chrome</a>
+          <a class="btn primary" href="https://chromewebstore.google.com/detail/ibkcleanjahcmbnmhogeampmhoakejfd">Add to Chrome / Edge</a>
           <a class="btn primary" href="https://addons.mozilla.org/en-US/firefox/addon/blockmaxxing-ad-blocker/">Add to Firefox</a>
-          <a class="btn ghost" href="https://github.com/wpggLabs/blockmaxxing">View on GitHub</a>
+          <a class="btn ghost" href="https://github.com/wpggLabs/blockmaxxing/releases/latest">Latest GitHub Release</a>
         </div>
+        <p class="sub-note">
+          Browser stores review and publish updates independently — check each store listing for the version currently available to install, or view source archives on <a href="https://github.com/wpggLabs/blockmaxxing/releases/latest">GitHub Releases</a>.
+        </p>
         <img
           class="shot"
           src="promo-tile.png"
@@ -154,59 +165,70 @@
       </div>
     </header>
 
-    <section>
-      <div class="wrap">
-        <h2>What it does</h2>
-        <div class="grid">
-          <div class="card"><h3>🛡️ Stream-level blocking</h3><p>Processes HLS playlists inside the player and attempts to switch to a clean backup stream when stitched ads are detected. Results depend on Twitch's current delivery. Reload open tabs after changing blocking, proxy, or whitelist settings.</p></div>
-          <div class="card"><h3>🔒 Local by default</h3><p>No developer-operated backend, analytics, or accounts. The built-in engine talks to Twitch. An optional HTTPS proxy is off by default, omits cookies/credentials and referrer headers, and requires explicit authorization; the server you choose can see matching playlist requests, the channel, and connection metadata including your IP address. A proxy failure retries Twitch's original request, not the built-in engine.</p></div>
-          <div class="card"><h3>✅ Whitelist favorites</h3><p>Support the streamers you love — whitelist a channel to let its ads play. Reload an already-open tab after changing the list.</p></div>
-          <div class="card"><h3>🧩 Chrome &amp; Firefox</h3><p>One codebase, both browsers, both on Manifest V3. Reproducible builds you can inspect and package yourself.</p></div>
-          <div class="card"><h3>📊 On-device diagnostics</h3><p>Optional player-event log, off by default and stored only in your browser. Channel names can appear in enabled logs.</p></div>
-          <div class="card"><h3>🔢 Indicative activity</h3><p>The toolbar count tracks engine signals, not individual ads; one ad break can produce multiple signals, and page scripts can forge the event.</p></div>
+    <main>
+      <section>
+        <div class="wrap">
+          <h2>What it does</h2>
+          <div class="grid">
+            <div class="card"><h3>Stream-level (SSAI) blocking</h3><p>Processes HLS playlists inside the Twitch player and attempts to switch to a clean backup stream when stitched ads appear. On public-VOD channels, it falls back to Twitch's live recording when all backups carry ads. Reload open tabs after changing settings.</p></div>
+            <div class="card"><h3>Local by default</h3><p>No developer-operated backend, analytics, or accounts. The built-in engine talks to Twitch. An optional HTTPS proxy is off by default, omits cookies/credentials and referrer headers, and requires explicit authorization; its operator sees matching playlist requests, the channel, and your IP address.</p></div>
+            <div class="card"><h3>Whitelist favorites</h3><p>Support the streamers you love — whitelist a channel to let its ads play. Reload an already-open tab after changing the list.</p></div>
+            <div class="card"><h3>Chrome, Edge &amp; Firefox</h3><p>One TypeScript codebase on Manifest V3 across Chromium and Firefox 140+ (Android 142+), with reproducible builds you can inspect and package yourself.</p></div>
+            <div class="card"><h3>On-device diagnostics</h3><p>Optional player-event log, off by default and stored only in your browser (capped at 200 entries). Channel names can appear in enabled logs.</p></div>
+            <div class="card"><h3>Indicative activity</h3><p>The toolbar count tracks engine reload signals, not individual ads; one ad break can produce multiple signals, and page scripts can forge the DOM event.</p></div>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <section>
-      <div class="wrap">
-        <h2>Install in one click</h2>
-        <div class="steps">
-          <div class="step"><span class="n"></span><div><strong>Get it from your browser's store.</strong> <a href="https://chromewebstore.google.com/detail/ibkcleanjahcmbnmhogeampmhoakejfd">Add to Chrome</a> or <a href="https://addons.mozilla.org/en-US/firefox/addon/blockmaxxing-ad-blocker/">Add to Firefox</a>.</div></div>
-          <div class="step"><span class="n"></span><div><strong>Open Twitch and configure your whitelist.</strong> The extension attempts to switch streams when a clean backup is available. The toolbar shows indicative engine signals; reload an already-open tab after changing the whitelist.</div></div>
-          <div class="step"><span class="n"></span><div><strong>Prefer to build it yourself?</strong> Clone the repo, run <code>npm ci</code> then <code>npm run extension:build</code>, and load <code>build/chromium</code> or <code>build/firefox/manifest.json</code> unpacked.</div></div>
+      <section>
+        <div class="wrap">
+          <h2>Install in one click</h2>
+          <div class="steps">
+            <div class="step"><span class="n" aria-hidden="true"></span><div><strong>Get it from your browser's store.</strong> <a href="https://chromewebstore.google.com/detail/ibkcleanjahcmbnmhogeampmhoakejfd">Add to Chrome / Edge</a> or <a href="https://addons.mozilla.org/en-US/firefox/addon/blockmaxxing-ad-blocker/">Add to Firefox</a>.</div></div>
+            <div class="step"><span class="n" aria-hidden="true"></span><div><strong>Open Twitch and configure your whitelist.</strong> The extension runs automatically on non-whitelisted Twitch tabs. Reload an already-open tab after changing blocking, proxy, or whitelist settings.</div></div>
+            <div class="step"><span class="n" aria-hidden="true"></span><div><strong>Prefer to build it yourself?</strong> Clone the repo, run <code>npm ci</code> then <code>npm run extension:build</code>, and load <code>build/chromium</code> or <code>build/firefox/manifest.json</code> unpacked.</div></div>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <section>
-      <div class="wrap">
-        <h2>How it works</h2>
-        <table>
-          <tr><th>Layer</th><th>Responsibility</th></tr>
-          <tr><td><code>vendor engine</code></td><td>Hooks the player's HLS worker, detects stitched ad segments, and swaps to a clean backup stream. Vendored from the MIT-licensed maintained fork <code>ryanbr/TwitchAdSolutions</code> (pinned commit + SHA-256).</td></tr>
-          <tr><td><code>content.ts</code></td><td>Requests authorized main-world injection at <code>document_start</code> (no <code>web_accessible_resources</code> exposed to Twitch pages); gates page-world engine signals, throttles UI diagnostics, and manages mute-through-ad state.</td></tr>
-          <tr><td><code>background.ts</code></td><td>Independently verifies settings, whitelist, and sender origin before injecting the engine or proxy via <code>scripting.executeScript</code>; persists settings and indicative per-tab/global signal counts.</td></tr>
-        </table>
-      </div>
-    </section>
+      <section>
+        <div class="wrap">
+          <h2>How it works</h2>
+          <table>
+            <thead>
+              <tr><th scope="col">Layer</th><th scope="col">Responsibility</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>vendor engine</code></td><td>Hooks the player's HLS worker, detects stitched ad segments, swaps to a clean backup stream, and falls back to Twitch's public live recording when available. Vendored from the MIT-licensed maintained fork <code>Helli24/TwitchAdSolutions</code> (<code>vaft</code>, remote update check stripped; pinned commit + SHA-256).</td></tr>
+              <tr><td><code>content.ts</code></td><td>Requests authorized main-world injection at <code>document_start</code> (no <code>web_accessible_resources</code> exposed to Twitch pages); gates page-world engine signals, throttles UI diagnostics, and manages mute-through-ad state.</td></tr>
+              <tr><td><code>background.ts</code></td><td>Independently verifies settings, whitelist, sender origin, and (on Firefox 140+) optional <code>websiteActivity</code> consent before injecting via <code>scripting.executeScript</code>; persists settings and indicative signal counts.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
 
-    <section>
-      <div class="wrap">
-        <h2>Honest expectations</h2>
-        <p class="note">
-          Twitch changes its ad delivery and behavior over time, so effectiveness can vary and
-          ads may get through. The automated suite does not establish a live success rate; the
-          manual live check is inconclusive unless it observes an ad break. blockmaxxing does not
-          modify your account. Its badge is only an indicative engine signal, not proof of an ad
-          being removed.
-        </p>
-      </div>
-    </section>
+      <section>
+        <div class="wrap">
+          <h2>Known limitations &amp; honest expectations</h2>
+          <div class="note">
+            blockmaxxing does not guarantee 100% ad removal or permanent immunity to Twitch changes.
+            <ul>
+              <li><strong>SSAI vs. CSAI:</strong> The engine targets server-side inserted (SSAI) stream ads inside HLS playlists. Client-side inserted (CSAI) video ads (for example, <code>gcdn.2mdn.net</code>) may still appear.</li>
+              <li><strong>Playback delay:</strong> When every backup stream carries ads on a public-VOD channel, the live-recording fallback plays slightly behind live (~5–25s) until the break ends.</li>
+              <li><strong>Restricted recordings:</strong> Channels with disabled or subscriber-only VODs (<code>HTTP 403</code>) may show a blank/loading wait when all backup streams also carry ads.</li>
+              <li><strong>Optional proxy failure:</strong> If you enable a proxy and it fails or Twitch blocks it, the player retries Twitch's original request rather than switching back to the built-in engine.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
 
     <footer>
       <div class="wrap">
-        <a href="privacy.html">Privacy</a> · <a href="https://github.com/wpggLabs/blockmaxxing">GitHub</a> · MIT licensed · © wpggLabs
+        <a href="privacy.html">Privacy</a> ·
+        <a href="https://github.com/wpggLabs/blockmaxxing">GitHub</a> ·
+        <a href="https://github.com/wpggLabs/blockmaxxing/issues">Report an issue</a> ·
+        MIT licensed · © wpggLabs
         <br />Not affiliated with or endorsed by Twitch Interactive, Inc.
       </div>
     </footer>

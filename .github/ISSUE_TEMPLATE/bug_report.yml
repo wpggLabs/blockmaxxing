@@ -1,0 +1,64 @@
+name: Bug report
+description: Report ad-blocking, playback, audio, or extension UI issues
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue! **Never paste cookies, auth tokens, passwords, or private proxy URLs.**
+  - type: input
+    id: ext-version
+    attributes:
+      label: Extension version
+      placeholder: e.g. 1.0.5 (from popup header)
+    validations:
+      required: true
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Browser
+      options:
+        - Chrome
+        - Microsoft Edge
+        - Firefox (desktop 140+)
+        - Firefox (Android 142+)
+        - Other Chromium browser
+    validations:
+      required: true
+  - type: dropdown
+    id: auth
+    attributes:
+      label: Twitch login state
+      options:
+        - Logged in (no Turbo / not subscribed)
+        - Logged in (subscribed to channel or Turbo)
+        - Logged out
+    validations:
+      required: true
+  - type: dropdown
+    id: ad-kind
+    attributes:
+      label: What happened?
+      options:
+        - Server-side stream ad played (pre-roll)
+        - Server-side stream ad played (mid-roll)
+        - Separate client-side ad played (e.g., overlay / 2mdn video)
+        - Extended blank / loading screen
+        - Audio stayed muted or playback stalled
+        - Chat / navigation / UI issue
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: channel
+    attributes:
+      label: Channel & DVR status (optional)
+      placeholder: e.g. channel name, public VOD enabled vs disabled/sub-only
+  - type: textarea
+    id: details
+    attributes:
+      label: Details & reproduction steps
+      description: What did you expect vs. what actually happened? Review any copied debug report before pasting.
+    validations:
+      required: true

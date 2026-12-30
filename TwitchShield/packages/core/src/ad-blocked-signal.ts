@@ -9,7 +9,7 @@ export interface RuntimeMessageSender {
 
 const VALID_CHANNEL = /^[a-z0-9_]{1,25}$/;
 const VALID_MODES = new Set<string>(Object.values(ProtectionMode));
-const VALID_STRATEGIES = new Set<string>(["video-swap-new", "vaft"]);
+const VALID_STRATEGIES = new Set<string>(["helli24-vaft", "video-swap-new", "vaft"]);
 
 /**
  * Accept a runtime signal/request only from this extension's own content script running
@@ -83,7 +83,7 @@ export function sanitizeSettings(raw: unknown, fallback: ExtensionSettings = DEF
 
   const engineStrategy = typeof input.engineStrategy === "string" && VALID_STRATEGIES.has(input.engineStrategy)
     ? (input.engineStrategy as EngineStrategyId)
-    : fallback.engineStrategy ?? "video-swap-new";
+    : fallback.engineStrategy ?? "helli24-vaft";
 
   return {
     enabled: typeof input.enabled === "boolean" ? input.enabled : fallback.enabled,

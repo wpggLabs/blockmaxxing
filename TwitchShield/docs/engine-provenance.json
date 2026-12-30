@@ -1,12 +1,12 @@
 {
-  "strategy": "video-swap-new",
-  "version": "1.116",
-  "upstreamRepo": "https://github.com/ryanbr/TwitchAdSolutions",
-  "upstreamPath": "video-swap-new/video-swap-new.user.js",
-  "commitSha": "93d5c2ba1f1a1ae07373693746cb8da65987aba0",
+  "strategy": "helli24-vaft",
+  "version": "68.24.2",
+  "upstreamRepo": "https://github.com/Helli24/TwitchAdSolutions",
+  "upstreamPath": "vaft/vaft.user.js",
+  "commitSha": "14537d11ef6c47e1527e1ac54057a5586ab8e30b",
   "license": "MIT",
-  "rawSha256": "0fa53056f7d4224299d0802db79121d647653621b960bb4a8e87d37df016049a",
-  "patchedSha256": "663032fb4076a1a4f763ed9e6ceed1bcc468067903e3b8886696d494a14bda56",
+  "rawSha256": "5bcefb7a872db1b57193650d91d9f247eb0b727bcf4d89bb844421de65b9170f",
+  "patchedSha256": "90ed313c29c8884a8a2494e4e69f55a2b4be8ee8b8c6f646703780092f6d13be",
   "adapter": "scripts/engine-adapter.mjs",
-  "verifiedTargetsSha256": "663032fb4076a1a4f763ed9e6ceed1bcc468067903e3b8886696d494a14bda56"
+  "verifiedTargetsSha256": "90ed313c29c8884a8a2494e4e69f55a2b4be8ee8b8c6f646703780092f6d13be"
 }

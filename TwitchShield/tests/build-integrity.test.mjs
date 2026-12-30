@@ -43,6 +43,7 @@ for (const target of ["chromium", "firefox"]) {
     if (target === "firefox") {
       assert.equal(manifest.browser_specific_settings?.gecko?.id, "blockmaxxing@local.extension");
       assert.equal(manifest.browser_specific_settings?.gecko?.strict_min_version, "140.0");
+      assert.equal(manifest.browser_specific_settings?.gecko_android?.strict_min_version, "142.0");
       assert.deepEqual(manifest.browser_specific_settings?.gecko?.data_collection_permissions, {
         required: ["none"],
         optional: ["websiteActivity"]
@@ -97,6 +98,36 @@ test("engine-adapter enforces pinned SHA, host allowlist, and contract anchors",
       commitSha: "93d5c2ba1f1a1ae07373693746cb8da65987aba0"
     })
   );
+
+  // Verify helli24-vaft enables LiveRecordingBackup and disables remote GitHub update checks.
+  const fakeHelli = `// ==UserScript==
+// @version 68.24.2
+// ==/UserScript==
+(function() {
+  const ourTwitchAdSolutionsVersion = 142;
+  const scope = {};
+  scope.LiveRecordingBackup = false;
+  window.Worker = window.Worker;
+  const UpdateCheckUrl = 'https://raw.githubusercontent.com/Helli24/TwitchAdSolutions/master/vaft/version.json';
+  function checkForUpdate() { return UpdateCheckUrl; }
+  function handle(e) {
+    if (e.data.key == 'UpdateAdBlockBanner') {}
+    else if (e.data.key == 'PauseResumePlayer') {}
+    else if (e.data.key == 'ReloadPlayer') {
+      if (e.data.endOfBreak) { return; }
+      doTwitchPlayerTask(false, true, e.data.kind);
+    }
+  }
+  checkForUpdate();
+})();`;
+  const adaptedHelli = adaptEngineSource({
+    rawSource: fakeHelli,
+    strategy: "helli24-vaft",
+    commitSha: "14537d11ef6c47e1527e1ac54057a5586ab8e30b"
+  });
+  assert.equal(adaptedHelli.output.includes("scope.LiveRecordingBackup = true;"), true);
+  assert.equal(adaptedHelli.output.includes("raw.githubusercontent.com"), false);
+  assert.equal(adaptedHelli.output.includes("twitchshield:blocked"), true);
 });
 
 test("installProxyEngine built with esbuild is self-contained with zero helper leakage (BM-06/14/23)", async () => {

@@ -1,43 +1,41 @@
 # blockmaxxing Test Status
 
-This report records checks run on branch `fix/v1.0.4-release-readiness` (v1.0.4 candidate) on 30 December 2026.
+This report records checks run on `feat/v1.0.5-playback-continuity` (`v1.0.5` candidate) on 30 December 2026.
 
 ## Automated & Runtime Checks
 
 | Check | Command / Harness | Result |
 | --- | --- | --- |
 | TypeScript + ESLint | `npm run lint` | **PASS (exit 0)** |
-| Unit tests | `npm run test:unit` | **PASS: 15/15** (consent migration, sender origin + `open_in_tab` + schema validation, `MuteController` overlapping mute & user override, concurrent counter mutex, reserved routes, `RecoveryHealthMonitor`, HTTPS proxy validation, privacy export) |
-| Build-integrity + contract + proxy serialization | `npm run test:integrity` | **PASS: 4/4** (zero `web_accessible_resources`, `scripting` permission, Firefox `140.0` + `data_collection_permissions`, provenance SHA-256 match, `engine-adapter` contract checks, `esbuild`-bundled `installProxyEngine` self-contained check) |
-| Chromium smoke (Playwright Chromium 149) | `npm run test:smoke:chromium` | **PASS: 1/1** (zero `web_accessible_resources`, MAIN-world injection, direct proxy click without blur, legacy migration, overlapping mute unmute restore, SPA nav, embedded frame, pause/whitelist gating, clip-editor skip) |
-| Microsoft Edge 159 runtime smoke | Isolated throwaway profile (`msedge.exe 159.0.4402.55`) | **PASS** (`loaded: true`, `popupOk: true`, `optionsOk: true`, `engineInjectedVersion: 84`, `signalCounted: true`, `error: null`) |
-| Firefox validation (`web-ext@10.10.0`) | `npm run test:firefox:lint` | **PASS: 0 errors, 0 warnings, 0 notices** (`gecko.strict_min_version: 140.0`, `gecko_android.strict_min_version: 142.0`, `data_collection_permissions`) |
-| Real Firefox 162.0.2 runtime load | Isolated throwaway profile via RDP `installTemporaryAddon` | **PASS** (`id: blockmaxxing@local.extension`, `backgroundScriptStatus: RUNNING`, `warnings: []`) |
-| Deterministic packaging (`archiver@8.0.0`) | `npm run pack:chromium` / `npm run pack:firefox` (run twice) | **PASS** (byte-identical SHA-256 across repeated builds) |
-| Engine upstream freshness check | `node scripts/update-engine.mjs --check --strategy video-swap-new` | **PASS** (`ryanbr/TwitchAdSolutions@93d5c2ba`, `archived: false`, `v1.116`, `contractOk: true`, `updateAvailable: false`) |
-| Opt-in live ad-break test | `npm run test:live:adblock` (no env) | **SKIPPED as designed** (inconclusive, not a pass) |
+| Unit tests | `npm run test:unit` | **PASS: 15/15** |
+| Build-integrity + adapter + proxy serialization | `npm run test:integrity` | **PASS: 4/4** (verifies `helli24-vaft` enables `LiveRecordingBackup = true`, strips `raw.githubusercontent.com`, `gecko: 140.0`, `gecko_android: 142.0`, zero `web_accessible_resources`, provenance SHA-256 match) |
+| Chromium smoke (Playwright Chromium 149) | `npm run test:smoke:chromium` | **PASS: 1/1 (23.4s)** |
+| Firefox validation (`web-ext@10.10.0`) | `npm run test:firefox:lint` | **PASS: 0 errors, 0 warnings, 0 notices** |
+| Real Firefox `162.0.2` runtime load | RDP `installTemporaryAddon` (isolated profile) | **PASS** (`id: blockmaxxing@local.extension`, `backgroundScriptStatus: RUNNING`, `warnings: []`) |
+| Engine upstream freshness check | `node scripts/update-engine.mjs --check --strategy helli24-vaft` | **PASS** (`Helli24/TwitchAdSolutions@14537d11`, `v68.24.2`, `contractOk: true`, `updateAvailable: false`) |
 
-## Live Headed Twitch Pre-Roll Ad Matrix (Logged-Out, Fresh Profile Per Channel, 2026-12-30)
+## Live Headed Twitch Playback Continuity Matrix (2026-12-30, Logged-Out, Fresh Profile Per Channel)
 
-Note: Earlier headless runs received zero ads even on the control. Headed browsers with a fresh isolated profile per channel bypassed Twitch's per-session pre-roll cooldown and triggered **real 60-second SSAI pre-roll pods** (`CLASS="twitch-stitched-ad"`). `DropChannelCampaignsProgress: failed integrity check` appeared identically on control and extension runs (expected for logged-out drop queries, unrelated to ad delivery).
+All runs measured continuous `<video>` media progression (`currentTime` advancing, `readyState >= 2`, `videoWidth > 0`) every 2s. `nonTwitchRequests: 0` across every `v1.0.5` run.
 
-| Browser & Engine | Channel | Dwell | Stitched-Ad Playlists | Ad UI Samples | Blocked Signals / Storage | Recovery & End State |
-| --- | --- | --- | --- | --- | --- | --- |
-| Edge `159` — **NO EXT control** | `rtainjapan` | 50s | `34 / 35` | **`10 / 10`** (ad played) | n/a | `1920×1080`, `paused: false` |
-| Edge `159` — `vsn` v1.116 (45s) | `rtainjapan` | 45s | `144 / 150` | **`0`** | `1` / (key check fixed later) | `0×0`, `paused: true` (inside 60s pod) |
-| Edge `159` — `vsn` v1.116 (45s) | `stylishnoob4` | 45s | `134 / 140` | **`0`** | `1` / (key check fixed later) | `0×0`, `paused: true` (inside 60s pod) |
-| Edge `159` — `vaft` v68.5.144 (45s) | `rtainjapan` | 45s | `349 / 379` | **`0`** | `0` / (8/8 backups ad-laden) | `0×0`, `paused: true` (inside 60s pod) |
-| Edge `159` — `vaft` v68.5.144 (45s) | `stylishnoob4` | 45s | `360 / 390` | **`0`** | `0` / (8/8 backups ad-laden) | `0×0`, `paused: true` (inside 60s pod) |
-| Edge `159` — `vsn` v1.116 (**95s**) | `rtainjapan` | 95s | `235 / 251` | **`0`** | `2` / **`2`** (`MuteController` muted `2.5s`, restored `12.6s`) | **RECOVERED** `62.8s`: `1280×720`, `paused: false`, `muted: false`, `err: null` (`35` ad segments stripped) |
-| Edge `159` — `vsn` v1.116 (**95s**) | `stylishnoob4` | 95s | `229 / 241` | **`0`** | `2` / **`2`** (`overlay` faded cleanly) | **RECOVERED** `62.7s`: `1280×720`, `paused: false`, `muted: false`, `err: null` (`35` ad segments stripped) |
-| Chromium `149` — `vsn` v1.116 (**95s**) | `rtainjapan` | 95s | `240 / 255` | **`0`** | `2` / **`2`** | **RECOVERED**: `1280×720`, `paused: false`, `muted: false`, `err: null` |
-| Chromium `149` — `vsn` v1.116 (**95s**) | `stylishnoob4` | 95s | `226 / 241` | **`0`** | `2` / **`2`** | **RECOVERED**: `640×360` ABR start, `paused: false`, `muted: false`, `err: null` |
+### Before (`v1.0.4` — `ryanbr/video-swap-new v1.116`) vs. After (`v1.0.5` — `Helli24/vaft v68.24.2` + `LiveRecordingBackup`)
 
-Clean non-ad live checks (Edge `159` control + `vsn` + `vaft`): `xqc`, `kato_junichi0817`, `stableronaldo`, `stylishnoob4` (control), `fps_shaka` all played cleanly at `1280×720`, `0` errors, `0` stalls (`adM3u8: 0`).
+| Browser & Build | Channel | Ad Type | Ad-Stitched `.m3u8` | Ad UI (s) | Playable (s) | Blank (s) | 1st Frame (s) | `.m3u8` req/s | End State |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Edge `159` — NO EXT control | `rtainjapan` | Pre-roll (60s) | `34 / 35` | **`20s+` (`10/10` samples)** | n/a | n/a | n/a | `0.70` | `1920×1080`, ad played |
+| Edge `159` — `v1.0.4` (`vsn` v1.116) | `rtainjapan` | Pre-roll (60s) | `235 / 251` | **`0s`** | `~32s` / 95s | **`~62.8s`** | `62.8s` | `2.64` | `1280×720`, `paused: false` |
+| Edge `159` — `v1.0.4` (`vsn` v1.116) | `stylishnoob4` | Pre-roll (60s) | `229 / 241` | **`0s`** | `~32s` / 95s | **`~62.7s`** | `62.7s` | `2.54` | `1280×720`, `paused: false` |
+| Edge `159` — **`v1.0.5`** (`helli24-vaft`) | `rtainjapan` | Pre-roll (90s pod) | `58 / 91` | **`0s`** | **`86s`** / 95s | **`6s`** | **`8s`** | **`0.96`** | `1280×720`, `t=24.72s`, `advancing: true` |
+| Edge `159` — **`v1.0.5`** (`helli24-vaft`) | `stylishnoob4` | Pre-roll (60s pod) | `62 / 101` | **`0s`** | **`72s`** / 95s | **`10s`** | **`10s`** | **`1.06`** | `1280×720`, `t=3.07s`, `muted: false` |
+| Chromium `149` — **`v1.0.5`** (`helli24-vaft`) | `rtainjapan` | Pre-roll (60s pod) | `67 / 102` | **`0s`** | **`86s`** / 95s | **`6s`** | **`8.1s`** | **`1.07`** | `1280×720`, `t=21.94s`, `advancing: true` |
+| Chromium `149` — **`v1.0.5`** (`helli24-vaft`) | `stylishnoob4` | Pre-roll (60s pod) | `64 / 110` | **`0s`** | **`80s`** / 110s | **`14s`** | **`10.1s`** | **`1.16`** | `1280×720`, `t=28.16s`, `advancing: true` |
+| Edge `159` — **`v1.0.5`** (`helli24-vaft`) | `caedrel` | **Mid-roll (150s pod)** | `31 / 59` | **`0s`** | **`88s`** / 95s | **`0s`** | **`4.3s`** | **`0.62`** | Live DVR played seamlessly (`640×360`→`1280×720`) |
+| Edge `159` — **`v1.0.5`** (`helli24-vaft`) | `chess` | Pre-roll (`HTTP 403` VOD) | `1106 / 1139` | `2s` (transient) | `44s` / 95s | `46s` | `50.2s` | `11.99` | **RECOVERED** `50.2s`: `1280×720`, `t=42.62s`, `advancing: true` |
 
-**Key engineering finding:** On this logged-out IP on 2026-12-30, **every single one of Twitch's 8 backup player types** (`site`, `site-IOS`, `channel_home_live`, `dashboard`, `popout`, `mobile_web`, `embed`, `autoplay`) carried stitched ads during pre-rolls (`Integrity: no`). Both `vsn` v1.116 and `vaft` v68.5.144 suppressed 100% of ad video/UI (`0` ad UI samples vs. `10/10` on control), stripped ad segments (causing a blank/loading screen during the ~60s pod), and `vsn` v1.116 recovered cleanly to live playback in **4/4** 95-second runs with zero permanent stalls or mute leaks.
+Comparison note: `Purple-adblock 2.11.1` (Apache-2.0) was also benchmarked on headed Edge `159` (`rtainjapan`, `stylishnoob4`: `92s/95s` playable, `0–2s` blank, `0.71–0.72 req/s`, `adM3u8: 0` at network observer — inconclusive from external observer alone, though its docs confirm the same live-archive technique `F-62`). `helli24-vaft v68.24.2` was selected for MIT license parity, drop-in adapter compatibility, zero new permissions, and zero remote requests.
 
-## Remaining Verification Gaps
+## Known Technical Limitations & Gaps
 
-- **Sample size:** `9` confirmed real pre-roll ad-break observations (`1` control + `8` extension across 2 channels & 2 Chromium-family browsers) vs. the `30` aspirational target.
-- **Not yet tested live with ads:** Mid-roll ad breaks, logged-in Twitch accounts (where `Client-Integrity` may unlock clean backups), interactive Firefox ad-break playback, long-duration sessions, browser restarts, and cross-extension conflicts (uBlock Origin, PurpleAdblock, TTV LOL PRO).
+- **Channels without publicly accessible live DVR recordings** (disabled or sub-only `HTTP 403`, e.g., `chess`): when every backup player type also carries stitched ads, the engine falls back to ad-segment stripping (blank/loading screen and elevated playlist polling until Twitch ends the break).
+- **Live-recording lag:** During breaks on public-VOD channels, playback runs behind live (typically ~5–25s) and returns to live when the break ends.
+- **Not yet tested live:** Logged-in Twitch sessions, interactive Firefox ad-break playback, long-duration (>30 min) sessions, browser restarts, and cross-extension conflicts.

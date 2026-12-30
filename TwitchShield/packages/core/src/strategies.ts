@@ -16,9 +16,20 @@ export interface EngineStrategyMetadata {
  * Shipped blocking strategy metadata.
  * Only one strategy is injected per frame; incompatible engines are never stacked.
  */
-export const DEFAULT_STRATEGY_ID: EngineStrategyId = "video-swap-new";
+export const DEFAULT_STRATEGY_ID: EngineStrategyId = "helli24-vaft";
 
 export const ENGINE_STRATEGIES: Record<EngineStrategyId, EngineStrategyMetadata> = {
+  "helli24-vaft": {
+    id: "helli24-vaft",
+    label: "vaft + liveRecordingBackup (Helli24/TwitchAdSolutions)",
+    vendorFile: "vendor/twitch-adblock-engine.js",
+    upstreamRepo: "https://github.com/Helli24/TwitchAdSolutions",
+    upstreamCommit: "14537d11ef6c47e1527e1ac54057a5586ab8e30b",
+    upstreamVersion: "68.24.2",
+    license: "MIT",
+    adapterContract: "vaft-reload-player",
+    skipClipEditor: true
+  },
   "video-swap-new": {
     id: "video-swap-new",
     label: "video-swap-new (ryanbr/TwitchAdSolutions)",

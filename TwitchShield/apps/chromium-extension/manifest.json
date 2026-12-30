@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "blockmaxxing — Ad Blocker for Twitch",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Attempts local Twitch stream-level ad blocking. Optional diagnostics off by default. No developer backend or telemetry.",
   "permissions": [
     "activeTab",

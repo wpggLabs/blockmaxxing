@@ -71,8 +71,9 @@ Attempts local removal of stream-level Twitch ads. Effectiveness varies with Twi
 ```
 Build: Node 20+. Run `npm ci` then `npm run build:firefox`. Output is in build/firefox/.
 The ad-block engine at TwitchShield/apps/*/vendor/twitch-adblock-engine.js is vendored from
-the MIT-licensed fork https://github.com/ryanbr/TwitchAdSolutions (pinned commit SHA and
-LF SHA-256 recorded in TwitchShield/docs/engine-provenance.json; see vendor/NOTICE).
+the MIT-licensed fork https://github.com/Helli24/TwitchAdSolutions (vaft v68.24.2 with
+LiveRecordingBackup enabled and remote update check disabled; pinned commit SHA and LF SHA-256
+recorded in TwitchShield/docs/engine-provenance.json; see vendor/NOTICE).
 ```
 
 ---
@@ -100,7 +101,7 @@ PRIVATE BY DESIGN
 • Open source (MIT) — read every line
 
 HONEST NOTE
-Twitch changes how it serves ads frequently, so effectiveness varies and ads may get through. When Twitch stitches ads into all backup player types during a break, the engine strips the ad segments (which may show a brief blank/loading screen until the ad break ends) before resuming live playback. No blocker guarantees 100% ad removal. The toolbar count is an indicative engine signal, not proof of an ad being removed.
+Twitch changes how it serves ads frequently, so effectiveness varies and ads may get through. When every backup player type carries ads on a channel with public broadcasts enabled, blockmaxxing switches to Twitch's live recording (slightly behind live) to keep video playing before returning to live when the break ends; on channels without accessible public recordings, it strips ad segments (brief blank/loading screen) until the break ends. No blocker guarantees 100% ad removal. The toolbar count is an indicative engine signal, not proof of an ad being removed.
 
 Not affiliated with or endorsed by Twitch Interactive, Inc.
 ```

@@ -2,7 +2,10 @@ MIT License
 
 Copyright (c) 2020-present TwitchAdSolutions Contributors
 Original upstream: https://github.com/pixeltris/TwitchAdSolutions (archived 2026-03-05)
-Maintained fork: https://github.com/ryanbr/TwitchAdSolutions
+Maintained forks:
+  - https://github.com/ryanbr/TwitchAdSolutions (MIT License)
+  - https://github.com/Helli24/TwitchAdSolutions (MIT License — liveRecordingBackup concept
+    credited to Purple AdBlock and TTV-AB)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

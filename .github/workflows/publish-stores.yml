@@ -98,6 +98,13 @@ jobs:
           print(f'Built {out} ({out.stat().st_size} bytes)')
           PY
 
+      - name: Check out audited publisher script from dispatch ref
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: .publisher
+          sparse-checkout: scripts/publish-stores.mjs
+          sparse-checkout-cone-mode: false
+
       - name: Authenticate to Google Cloud (keyless WIF)
         id: gcp-auth
         if: (inputs.target == 'both' || inputs.target == 'chromium') && vars.CWS_WIF_PROVIDER != '' && vars.CWS_SERVICE_ACCOUNT != '' && vars.CWS_PUBLISHER_ID != ''
@@ -119,7 +126,8 @@ jobs:
           AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
           AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
         run: |
-          node scripts/publish-stores.mjs | tee /tmp/store-result.json
+          set -euo pipefail
+          node .publisher/scripts/publish-stores.mjs | tee /tmp/store-result.json
           {
             echo "### Store Publishing Result (\`${RELEASE_TAG}\`, dry_run=\`${DRY_RUN}\`)"
             echo '```json'

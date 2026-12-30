@@ -1,75 +1,125 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { ADAPTER_CONTRACTS, PINNED_UPSTREAM, adaptEngineSource, normalizeLf, sha256Hex } from "./engine-adapter.mjs";
 
 /**
- * Refresh the vendored ad-block engine from upstream TwitchAdSolutions (video-swap-new).
+ * Check or update the vendored TwitchAdSolutions engine using pinned commit SHAs.
  *
- *   node scripts/update-engine.mjs
+ * Modes:
+ *   node scripts/update-engine.mjs --check [--strategy video-swap-new|vaft]
+ *     Read-only: queries upstream default branch head commit, verifies adapter contract,
+ *     and prints JSON metadata (never modifies repository files).
  *
- * Downloads the latest upstream userscript, strips its metadata header, re-applies our
- * attribution banner and the `twitchshield:blocked` counter hook, and writes it into both
- * browser targets. Prints the upstream version and whether anything changed. A scheduled
- * GitHub Action runs this and opens a PR when the engine changes — so the extension keeps
- * working as Twitch changes, with a human still approving each update.
+ *   node scripts/update-engine.mjs --commit <40-hex-sha> [--strategy video-swap-new|vaft]
+ *     Fetches the explicitly pinned commit SHA, verifies contract + syntax + host allowlist,
+ *     writes both browser targets and TwitchShield/docs/engine-provenance.json.
+ *
+ * Mutable branch pulls without an explicit SHA or review are disallowed.
  */
-
-const UPSTREAM =
-  "https://raw.githubusercontent.com/pixeltris/TwitchAdSolutions/master/video-swap-new/video-swap-new.user.js";
 
 const TARGETS = [
   "TwitchShield/apps/chromium-extension/vendor/twitch-adblock-engine.js",
   "TwitchShield/apps/firefox-extension/vendor/twitch-adblock-engine.js"
 ];
+const PROVENANCE_PATH = "TwitchShield/docs/engine-provenance.json";
 
-const HOOK_ANCHOR =
-  "} else if (e.data.key == 'UboReloadPlayer') {\n                        reloadTwitchPlayer(false);";
-const HOOK_INJECT =
-  "\n                        try { window.dispatchEvent(new CustomEvent('twitchshield:blocked')); } catch (err) {}";
+function parseArgs(argv) {
+  const args = { check: false, commit: null, strategy: PINNED_UPSTREAM.defaultStrategy };
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === "--check") args.check = true;
+    else if (argv[i] === "--commit" && argv[i + 1]) args.commit = argv[++i];
+    else if (argv[i] === "--strategy" && argv[i + 1]) args.strategy = argv[++i];
+  }
+  return args;
+}
 
-function banner(version) {
-  return `/*
- * blockmaxxing ad-block engine.
- *
- * Vendored from TwitchAdSolutions (video-swap-new v${version}) by pixeltris, MIT-licensed:
- *   https://github.com/pixeltris/TwitchAdSolutions
- * See the vendor/NOTICE file for the upstream license.
- *
- * Local modifications: userscript metadata header removed; a 'twitchshield:blocked'
- * window event is dispatched when the engine asks Twitch to reload the player to switch
- * streams. This is an indicative engine signal, not an exact count of individual ads.
- */
-`;
+async function fetchJson(url) {
+  const res = await fetch(url, { headers: { Accept: "application/vnd.github+json", "User-Agent": "blockmaxxing-updater" } });
+  if (!res.ok) throw new Error(`GitHub API fetch failed (${res.status}): ${url}`);
+  return res.json();
+}
+
+async function fetchRaw(repo, commitSha, repoPath) {
+  const url = `https://raw.githubusercontent.com/${repo}/${commitSha}/${repoPath}`;
+  const res = await fetch(url, { headers: { "User-Agent": "blockmaxxing-updater" } });
+  if (!res.ok) throw new Error(`Raw upstream fetch failed (${res.status}): ${url}`);
+  return res.text();
 }
 
 async function main() {
-  const response = await fetch(UPSTREAM);
-  if (!response.ok) throw new Error(`Upstream fetch failed: ${response.status}`);
-  const raw = await response.text();
+  const args = parseArgs(process.argv.slice(2));
+  const contract = ADAPTER_CONTRACTS[args.strategy];
+  if (!contract) throw new Error(`Unknown strategy: ${args.strategy}`);
 
-  const version = (raw.match(/@version\s+([0-9.]+)/) || [])[1] || "unknown";
-  let body = raw.replace(/^[\s\S]*?\/\/ ==\/UserScript==\r?\n/, "");
-  if (!body.includes(HOOK_ANCHOR)) {
-    throw new Error("Counter-hook anchor not found — upstream structure changed; update update-engine.mjs.");
+  const repo = PINNED_UPSTREAM.repo;
+  if (args.check) {
+    const repoInfo = await fetchJson(`https://api.github.com/repos/${repo}`);
+    const head = await fetchJson(`https://api.github.com/repos/${repo}/commits/${repoInfo.default_branch}`);
+    const commitSha = head.sha;
+    const rawSource = await fetchRaw(repo, commitSha, contract.repoPath);
+    const adapted = adaptEngineSource({ rawSource, strategy: args.strategy, repo, commitSha });
+
+    let current = {};
+    try {
+      current = JSON.parse(await readFile(resolve(PROVENANCE_PATH), "utf8"));
+    } catch { /* no provenance file yet */ }
+
+    const report = {
+      repo,
+      archived: Boolean(repoInfo.archived),
+      strategy: args.strategy,
+      upstreamCommit: adapted.commitSha,
+      upstreamDate: head.commit?.author?.date ?? null,
+      upstreamVersion: adapted.version,
+      rawSha256: adapted.rawSha256,
+      patchedSha256: adapted.patchedSha256,
+      currentCommit: current.commitSha ?? null,
+      currentVersion: current.version ?? null,
+      currentPatchedSha256: current.patchedSha256 ?? null,
+      updateAvailable: current.commitSha !== adapted.commitSha || current.patchedSha256 !== adapted.patchedSha256,
+      contractOk: true
+    };
+    console.log(JSON.stringify(report, null, 2));
+    return;
   }
-  body = body.replace(HOOK_ANCHOR, HOOK_ANCHOR + HOOK_INJECT);
-  const output = banner(version) + body;
+
+  const commitSha = args.commit;
+  if (!commitSha || !/^[0-9a-f]{40}$/i.test(commitSha)) {
+    throw new Error("Refusing unpinned update. Pass --check (read-only) or --commit <40-hex-sha>.");
+  }
+
+  const rawSource = await fetchRaw(repo, commitSha, contract.repoPath);
+  const adapted = adaptEngineSource({ rawSource, strategy: args.strategy, repo, commitSha });
 
   let changed = false;
   for (const target of TARGETS) {
-    const path = resolve(target);
-    const previous = await readFile(path, "utf8").catch(() => "");
-    if (previous !== output) {
-      await writeFile(path, output);
+    const abs = resolve(target);
+    const prev = await readFile(abs, "utf8").then(normalizeLf).catch(() => "");
+    if (prev !== adapted.output) {
+      await writeFile(abs, adapted.output, "utf8");
       changed = true;
     }
   }
 
-  console.log(`upstream video-swap-new v${version}`);
-  console.log(changed ? "engine updated" : "engine already up to date");
-  // Signal for CI: exit 0 always; the workflow diffs the working tree.
+  const provenance = {
+    strategy: adapted.strategy,
+    version: adapted.version,
+    upstreamRepo: `https://github.com/${repo}`,
+    upstreamPath: contract.repoPath,
+    commitSha: adapted.commitSha,
+    license: "MIT",
+    rawSha256: adapted.rawSha256,
+    patchedSha256: adapted.patchedSha256,
+    adapter: "scripts/engine-adapter.mjs",
+    verifiedTargetsSha256: sha256Hex(adapted.output)
+  };
+  await writeFile(resolve(PROVENANCE_PATH), JSON.stringify(provenance, null, 2) + "\n", "utf8");
+
+  console.log(`${adapted.strategy} v${adapted.version} @ ${adapted.commitSha}`);
+  console.log(changed ? "engine updated" : "engine already matches pinned commit");
 }
 
-main().catch((error) => {
-  console.error(error);
+main().catch((err) => {
+  console.error(err);
   process.exit(1);
 });

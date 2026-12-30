@@ -6,7 +6,7 @@ import { buildExtension } from "./build-extensions.mjs";
 
 await buildExtension("chromium");
 const extensionPath = resolve("build/chromium");
-const profile = await mkdtemp(resolve(tmpdir(), "twitchshield-live-"));
+const profile = await mkdtemp(resolve(tmpdir(), "blockmaxxing-live-"));
 const context = await chromium.launchPersistentContext(profile, {
   channel: "chromium",
   headless: true,
@@ -89,6 +89,7 @@ try {
   });
   await observePage(vodIndex, "VOD", vodPath ? `https://www.twitch.tv${vodPath}` : "https://www.twitch.tv/videos/2759276204");
 
+  // Note: video-swap-new v1.116 intentionally skips clips.twitch.tv (prevents clip-editor preview freezes).
   const clips = await context.newPage();
   await clips.goto("https://www.twitch.tv/monstercat/clips?filter=clips&range=7d", { waitUntil: "domcontentloaded", timeout: 45_000 }).catch(() => undefined);
   await clips.waitForTimeout(8_000);
@@ -97,8 +98,6 @@ try {
   });
   await observePage(clips, "clip", clipDestination || "https://clips.twitch.tv/GiftedRespectfulParrotGOWSkull-17xBRPKKdDvr_3Wf");
 
-  // Close extra Twitch tabs so their player observers cannot generate unrelated
-  // diagnostics while this probe measures the live page's disabled state.
   await popup.close();
   await vodIndex.close();
   await clips.close();

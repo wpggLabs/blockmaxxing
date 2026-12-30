@@ -22,6 +22,28 @@ const btnClearLogs = document.getElementById("btn-clear-logs") as HTMLButtonElem
 const btnCopyReport = document.getElementById("btn-copy-report") as HTMLButtonElement;
 const reportStatus = document.getElementById("report-status") as HTMLSpanElement;
 
+interface OptionalDataConsentApi {
+  permissions?: {
+    request?: (query: { data_collection?: string[] }) => Promise<boolean>;
+  };
+}
+
+async function requestFirefoxProxyDataConsent(): Promise<boolean> {
+  // Chrome 149+ exposes `globalThis.browser`, which rejects Firefox's `data_collection` key.
+  if (__BROWSER_TARGET__ !== "firefox") {
+    return true;
+  }
+  const browserApi = (globalThis as unknown as { browser?: OptionalDataConsentApi }).browser;
+  if (typeof browserApi?.permissions?.request !== "function") {
+    return true;
+  }
+  try {
+    return await browserApi.permissions.request({ data_collection: ["websiteActivity"] });
+  } catch {
+    return false;
+  }
+}
+
 async function initOptions(): Promise<void> {
   settings = await TwitchShieldStorage.getSettings();
   renderSettings();
@@ -41,16 +63,13 @@ async function initOptions(): Promise<void> {
     void saveAndPublish();
   });
   btnProxyToggle.addEventListener("click", () => {
-    if (settings.proxyEnabled) {
-      settings.proxyEnabled = false;
-    } else if (isAllowedProxyUrl(settings.proxyUrl)) {
-      settings.proxyEnabled = true;
+    void toggleProxyMode();
+  });
+  inputProxyUrl.addEventListener("input", () => {
+    const val = inputProxyUrl.value.trim();
+    if (!val || isAllowedProxyUrl(val)) {
       proxyStatus.textContent = "";
-    } else {
-      proxyStatus.textContent = "Use an HTTPS proxy URL. Insecure HTTP proxy URLs are not accepted.";
-      return;
     }
-    void saveAndPublish();
   });
   inputProxyUrl.addEventListener("change", () => {
     settings.proxyUrl = inputProxyUrl.value.trim();
@@ -62,13 +81,40 @@ async function initOptions(): Promise<void> {
     });
   });
   btnAddWhitelist.addEventListener("click", addWhitelistChannel);
-  inputWhitelist.addEventListener("keypress", (event) => {
+  inputWhitelist.addEventListener("keydown", (event) => {
     if (event.key === "Enter") addWhitelistChannel();
   });
   btnRefreshLogs.addEventListener("click", () => void refreshDiagnosticArea());
   btnDownloadLogs.addEventListener("click", () => void downloadDiagnosticReport());
   btnClearLogs.addEventListener("click", () => void clearDiagnostics());
   btnCopyReport.addEventListener("click", () => void copyDebugReport());
+}
+
+async function toggleProxyMode(): Promise<void> {
+  // Always read the live input value so users do not need to blur before clicking Enable (BM-13).
+  settings.proxyUrl = inputProxyUrl.value.trim();
+
+  if (settings.proxyEnabled) {
+    settings.proxyEnabled = false;
+    proxyStatus.textContent = "";
+    await saveAndPublish();
+    return;
+  }
+
+  if (!isAllowedProxyUrl(settings.proxyUrl)) {
+    proxyStatus.textContent = "Use an HTTPS proxy URL without credentials, query strings, or fragments.";
+    return;
+  }
+
+  const consented = await requestFirefoxProxyDataConsent();
+  if (!consented) {
+    proxyStatus.textContent = "Optional websiteActivity consent was not granted; proxy mode remains disabled.";
+    return;
+  }
+
+  settings.proxyEnabled = true;
+  proxyStatus.textContent = "";
+  await saveAndPublish();
 }
 
 async function copyDebugReport(): Promise<void> {
@@ -87,6 +133,7 @@ async function copyDebugReport(): Promise<void> {
       enabled: settings.enabled,
       diagnosticMode: settings.diagnosticMode,
       muteDuringAds: settings.muteDuringAds,
+      proxyEnabled: settings.proxyEnabled && isAllowedProxyUrl(settings.proxyUrl),
       whitelistCount: settings.whitelist.length
     },
     engineSignals: adsBlocked,
@@ -96,27 +143,33 @@ async function copyDebugReport(): Promise<void> {
     await navigator.clipboard.writeText(JSON.stringify(report, null, 2));
     reportStatus.textContent = "Copied locally — review before sharing.";
   } catch {
-    reportStatus.textContent = "Clipboard blocked; the report is in the export box above.";
-    diagExportArea.value = JSON.stringify(report, null, 2);
+    reportStatus.textContent = "Clipboard access denied. Download Diagnostic JSON above instead.";
   }
-  window.setTimeout(() => (reportStatus.textContent = ""), 4000);
+  window.setTimeout(() => (reportStatus.textContent = ""), 4500);
 }
 
 function renderSettings(): void {
   btnStatusToggle.textContent = settings.enabled ? "BLOCKING ENABLED" : "BLOCKING PAUSED";
-  btnStatusToggle.style.color = settings.enabled ? "black" : "var(--accent-red)";
+  btnStatusToggle.setAttribute("aria-pressed", String(settings.enabled));
+  btnStatusToggle.style.color = settings.enabled ? "#000000" : "var(--accent-red)";
   btnStatusToggle.style.backgroundColor = settings.enabled ? "var(--accent-green)" : "var(--bg-surface)";
+
   btnDiagnosticsToggle.textContent = settings.diagnosticMode ? "Enabled" : "Disabled";
+  btnDiagnosticsToggle.setAttribute("aria-pressed", String(settings.diagnosticMode));
   btnDiagnosticsToggle.style.color = settings.diagnosticMode ? "var(--accent-green)" : "var(--text-muted)";
   btnDiagnosticsToggle.style.borderColor = settings.diagnosticMode ? "var(--accent-green)" : "var(--border-color)";
+
   btnMuteToggle.textContent = settings.muteDuringAds ? "Enabled" : "Disabled";
+  btnMuteToggle.setAttribute("aria-pressed", String(settings.muteDuringAds));
   btnMuteToggle.style.color = settings.muteDuringAds ? "var(--accent-green)" : "var(--text-muted)";
   btnMuteToggle.style.borderColor = settings.muteDuringAds ? "var(--accent-green)" : "var(--border-color)";
+
   const proxyActive = settings.proxyEnabled && isAllowedProxyUrl(settings.proxyUrl);
   proxyStatus.textContent = settings.proxyUrl && !isAllowedProxyUrl(settings.proxyUrl)
     ? "Saved proxy URL is not allowed. Use an HTTPS URL without credentials, query strings, or fragments."
     : "";
   btnProxyToggle.textContent = proxyActive ? "Enabled" : "Disabled";
+  btnProxyToggle.setAttribute("aria-pressed", String(proxyActive));
   btnProxyToggle.style.color = proxyActive ? "var(--accent-green)" : "var(--text-muted)";
   btnProxyToggle.style.borderColor = proxyActive ? "var(--accent-green)" : "var(--border-color)";
   if (document.activeElement !== inputProxyUrl) inputProxyUrl.value = settings.proxyUrl;
@@ -134,7 +187,7 @@ function renderWhitelist(): void {
   if (settings.whitelist.length === 0) {
     const empty = document.createElement("div");
     empty.style.cssText = "text-align: center; color: var(--text-muted); padding: 20px;";
-    empty.textContent = "No excluded channels defined";
+    empty.textContent = "No whitelisted channels";
     whitelistBox.appendChild(empty);
     return;
   }
@@ -146,6 +199,8 @@ function renderWhitelist(): void {
     label.textContent = channel;
     const button = document.createElement("button");
     button.className = "remove-btn";
+    button.type = "button";
+    button.setAttribute("aria-label", `Remove ${channel} from whitelist`);
     button.textContent = "Remove";
     button.addEventListener("click", () => {
       settings.whitelist = settings.whitelist.filter((item) => item !== channel);
@@ -180,7 +235,7 @@ async function downloadDiagnosticReport(): Promise<void> {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = `twitchshield-diagnostics-${Date.now()}.json`;
+  anchor.download = `blockmaxxing-diagnostics-${Date.now()}.json`;
   anchor.click();
   URL.revokeObjectURL(url);
 }

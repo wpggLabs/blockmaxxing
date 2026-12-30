@@ -45,6 +45,6 @@ The `ad_ui_signal_detected` event is a best-effort signal from Twitch's page wor
 - No analytics, telemetry upload, developer-operated backend, remote rules, or external diagnostic service exists. The optional user-configured proxy is not operated by the project and may receive matching playlist requests as described in the privacy policy.
 - The queue is capped at 200 events; older events are removed locally.
 - Export contains only the stored approved event objects.
-- The separately generated **Copy debug report** is copied to the clipboard locally and is not uploaded. It includes the browser user agent, extension version, limited settings, signal total, and up to 20 recent events; those events may contain channel identifiers. Review it before sharing.
+- The separately generated **Copy debug report** is copied to the clipboard locally and is not uploaded. It includes the browser user agent, extension version, limited boolean settings (including `proxyEnabled`, never `proxyUrl`), whitelist count, signal total, and up to 20 recent events; those events may contain channel identifiers. Review it before sharing.
 - Status text removes URL-shaped content and is limited to 160 characters.
 - Channel identifiers must match the Twitch-compatible lowercase identifier format before storage.

@@ -1,0 +1,12 @@
+{
+  "strategy": "video-swap-new",
+  "version": "1.116",
+  "upstreamRepo": "https://github.com/ryanbr/TwitchAdSolutions",
+  "upstreamPath": "video-swap-new/video-swap-new.user.js",
+  "commitSha": "93d5c2ba1f1a1ae07373693746cb8da65987aba0",
+  "license": "MIT",
+  "rawSha256": "0fa53056f7d4224299d0802db79121d647653621b960bb4a8e87d37df016049a",
+  "patchedSha256": "663032fb4076a1a4f763ed9e6ceed1bcc468067903e3b8886696d494a14bda56",
+  "adapter": "scripts/engine-adapter.mjs",
+  "verifiedTargetsSha256": "663032fb4076a1a4f763ed9e6ceed1bcc468067903e3b8886696d494a14bda56"
+}

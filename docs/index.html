@@ -17,7 +17,7 @@
     <meta property="og:url" content="https://wpgglabs.github.io/blockmaxxing/" />
     <meta
       property="og:image"
-      content="https://raw.githubusercontent.com/wpggLabs/blockmaxxing/main/TwitchShield/assets/store/promo-tile.svg"
+      content="https://wpgglabs.github.io/blockmaxxing/promo-tile.png"
     />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="blockmaxxing — local stream-level ad blocking for Twitch" />
@@ -146,7 +146,9 @@
         </div>
         <img
           class="shot"
-          src="https://raw.githubusercontent.com/wpggLabs/blockmaxxing/main/TwitchShield/assets/store/promo-tile.svg"
+          src="promo-tile.png"
+          width="440"
+          height="280"
           alt="blockmaxxing — local-first stream-level Twitch ad blocking"
         />
       </div>
@@ -157,7 +159,7 @@
         <h2>What it does</h2>
         <div class="grid">
           <div class="card"><h3>🛡️ Stream-level blocking</h3><p>Processes HLS playlists inside the player and attempts to switch to a clean backup stream when stitched ads are detected. Results depend on Twitch's current delivery. Reload open tabs after changing blocking, proxy, or whitelist settings.</p></div>
-          <div class="card"><h3>🔒 Local by default</h3><p>No developer-operated backend, analytics, or accounts. The built-in engine talks to Twitch. An optional HTTPS proxy is off by default; the server you choose can see matching playlist requests, the channel, and connection metadata including your IP address. A proxy failure retries Twitch's original request, not the built-in engine.</p></div>
+          <div class="card"><h3>🔒 Local by default</h3><p>No developer-operated backend, analytics, or accounts. The built-in engine talks to Twitch. An optional HTTPS proxy is off by default, omits cookies/credentials and referrer headers, and requires explicit authorization; the server you choose can see matching playlist requests, the channel, and connection metadata including your IP address. A proxy failure retries Twitch's original request, not the built-in engine.</p></div>
           <div class="card"><h3>✅ Whitelist favorites</h3><p>Support the streamers you love — whitelist a channel to let its ads play. Reload an already-open tab after changing the list.</p></div>
           <div class="card"><h3>🧩 Chrome &amp; Firefox</h3><p>One codebase, both browsers, both on Manifest V3. Reproducible builds you can inspect and package yourself.</p></div>
           <div class="card"><h3>📊 On-device diagnostics</h3><p>Optional player-event log, off by default and stored only in your browser. Channel names can appear in enabled logs.</p></div>
@@ -182,9 +184,9 @@
         <h2>How it works</h2>
         <table>
           <tr><th>Layer</th><th>Responsibility</th></tr>
-          <tr><td><code>vendor engine</code></td><td>Hooks the player's HLS worker, detects stitched ad segments, and swaps to a clean backup stream. Vendored from the MIT-licensed TwitchAdSolutions project.</td></tr>
-          <tr><td><code>content.ts</code></td><td>Injects the selected engine at <code>document_start</code> when enabled and not whitelisted; reports best-effort page-world engine signals.</td></tr>
-          <tr><td><code>background.ts</code></td><td>Persists settings and an indicative engine-signal count, and syncs settings to open tabs. Reload open Twitch tabs after changing blocking, proxy, or whitelist settings; an injected page-world engine cannot be removed in place.</td></tr>
+          <tr><td><code>vendor engine</code></td><td>Hooks the player's HLS worker, detects stitched ad segments, and swaps to a clean backup stream. Vendored from the MIT-licensed maintained fork <code>ryanbr/TwitchAdSolutions</code> (pinned commit + SHA-256).</td></tr>
+          <tr><td><code>content.ts</code></td><td>Requests authorized main-world injection at <code>document_start</code> (no <code>web_accessible_resources</code> exposed to Twitch pages); gates page-world engine signals, throttles UI diagnostics, and manages mute-through-ad state.</td></tr>
+          <tr><td><code>background.ts</code></td><td>Independently verifies settings, whitelist, and sender origin before injecting the engine or proxy via <code>scripting.executeScript</code>; persists settings and indicative per-tab/global signal counts.</td></tr>
         </table>
       </div>
     </section>

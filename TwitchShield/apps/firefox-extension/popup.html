@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <title>blockmaxxing</title>
   <meta charset="utf-8">
@@ -11,8 +11,9 @@
       --text-main: #f3f4f6;
       --text-muted: #9ca3af;
       --accent-green: #10b981;
-      --accent-red: #ef4444;
+      --accent-red: #f87171;
       --primary: #9146ff;
+      --primary-text: #c4a1ff;
       --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
@@ -38,7 +39,7 @@
     }
 
     .logo-section { display: flex; align-items: center; gap: 8px; }
-    .logo-icon { color: var(--primary); }
+    .logo-icon { color: var(--primary-text); }
     .logo-title { font-size: 16px; font-weight: 700; letter-spacing: -0.025em; }
     .version {
       font-size: 10px;
@@ -73,6 +74,13 @@
       transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
+    .power-btn:focus-visible,
+    .action-btn:focus-visible,
+    .nav-btn:focus-visible {
+      outline: 2px solid var(--primary-text);
+      outline-offset: 2px;
+    }
+
     .power-btn.active {
       color: var(--accent-green);
       border-color: var(--accent-green);
@@ -96,7 +104,7 @@
       font-size: 10px; color: var(--text-muted); text-transform: uppercase;
       letter-spacing: 0.05em; margin-top: 2px;
     }
-    .stat-channel { font-size: 14px; font-weight: 600; color: var(--primary); word-break: break-all; }
+    .stat-channel { font-size: 14px; font-weight: 600; color: var(--primary-text); word-break: break-all; }
 
     .action-btn {
       width: 100%;
@@ -111,8 +119,8 @@
       transition: border-color 0.2s, color 0.2s;
       margin-bottom: 12px;
     }
-    .action-btn:hover:not(:disabled) { border-color: var(--primary); }
-    .action-btn:disabled { opacity: 0.5; cursor: default; }
+    .action-btn:hover:not(:disabled) { border-color: var(--primary-text); }
+    .action-btn:disabled { opacity: 0.55; cursor: default; }
 
     .toast {
       background-color: rgba(16, 185, 129, 0.12);
@@ -128,7 +136,7 @@
       overflow: hidden;
       transition: opacity 0.25s, max-height 0.25s;
     }
-    .toast.visible { opacity: 1; max-height: 60px; }
+    .toast.visible { opacity: 1; max-height: 70px; }
 
     .diagnostic-panel {
       background-color: var(--bg-card);
@@ -140,6 +148,7 @@
       font-size: 11px; font-weight: 700; color: var(--text-muted);
       text-transform: uppercase; letter-spacing: 0.05em;
       margin-bottom: 8px; display: flex; justify-content: space-between;
+      gap: 6px;
     }
     .log-list {
       max-height: 120px; overflow-y: auto;
@@ -153,8 +162,8 @@
     .log-time { color: var(--text-muted); flex-shrink: 0; }
     .log-detail { flex: 1; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .log-badge { padding: 1px 4px; border-radius: 3px; font-weight: 700; font-size: 8px; flex-shrink: 0; }
-    .badge-ad { background-color: rgba(239, 68, 68, 0.15); color: var(--accent-red); }
-    .badge-info { background-color: rgba(145, 70, 255, 0.15); color: var(--primary); }
+    .badge-ad { background-color: rgba(248, 113, 113, 0.16); color: #fca5a5; }
+    .badge-info { background-color: rgba(145, 70, 255, 0.22); color: #d8c2ff; }
     .log-empty { color: var(--text-muted); text-align: center; padding: 16px 4px; }
 
     .nav-links {
@@ -171,7 +180,7 @@
 <body>
   <div class="header">
     <div class="logo-section">
-      <svg class="logo-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <svg class="logo-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
       </svg>
       <span class="logo-title">blockmaxxing</span>
@@ -180,8 +189,8 @@
   </div>
 
   <div class="switch-panel">
-    <button id="power-button" class="power-btn" title="Toggle ad blocking">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <button id="power-button" class="power-btn" type="button" title="Toggle ad blocking" aria-label="Pause blocking" aria-pressed="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M18.36 6.64a9 9 0 1 1-12.73 0M12 2v10"/>
       </svg>
     </button>
@@ -200,9 +209,9 @@
     </div>
   </div>
 
-  <button id="btn-whitelist" class="action-btn">Whitelist this channel</button>
+  <button id="btn-whitelist" class="action-btn" type="button" aria-pressed="false">Whitelist this channel</button>
 
-  <div id="status-toast" class="toast"></div>
+  <div id="status-toast" class="toast" role="status" aria-live="polite"></div>
 
   <div class="diagnostic-panel">
     <div class="panel-header">
@@ -215,8 +224,8 @@
   </div>
 
   <div class="nav-links">
-    <button id="btn-options" class="nav-btn">
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <button id="btn-options" class="nav-btn" type="button">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="12" cy="12" r="3"/>
         <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
       </svg>

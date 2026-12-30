@@ -5,11 +5,15 @@ import {
   DiagnosticEventInput,
   ExtensionSettings
 } from "./types.js";
+import { sanitizeSettings } from "./ad-blocked-signal.js";
 
 const MAX_DIAGNOSTICS = 200;
 const VALID_CHANNEL = /^[a-z0-9_]{1,25}$/;
 const DIAGNOSTIC_CONSENT_VERSION = 1;
 const LOCAL_DIAGNOSTIC_CONSENT_VERSION_KEY = "ts_diagnostic_consent_version";
+
+// Serialize concurrent read-modify-write counter increments inside the current JS context (BM-07b).
+let counterQueue: Promise<number> = Promise.resolve(0);
 
 export class TwitchShieldStorage {
   private static isExtensionStorage(): boolean {
@@ -19,7 +23,7 @@ export class TwitchShieldStorage {
   public static async getSettings(): Promise<ExtensionSettings> {
     if (this.isExtensionStorage()) {
       const result = await chrome.storage.local.get(["settings", "diagnosticConsentVersion"]);
-      const settings = { ...DEFAULT_SETTINGS, ...(result.settings || {}) };
+      const settings = sanitizeSettings(result.settings, DEFAULT_SETTINGS);
       let needsSave = false;
       const needsConsentMigration = result.diagnosticConsentVersion !== DIAGNOSTIC_CONSENT_VERSION;
       if (needsConsentMigration) {
@@ -31,18 +35,17 @@ export class TwitchShieldStorage {
       if (needsSave) {
         await chrome.storage.local.set({
           settings,
-          ...(needsConsentMigration ? { diagnosticConsentVersion: DIAGNOSTIC_CONSENT_VERSION } : {})
+          diagnosticConsentVersion: DIAGNOSTIC_CONSENT_VERSION
         });
       }
       return settings;
     }
     if (typeof localStorage !== "undefined") {
       try {
-        const settings = { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem("ts_settings") || "{}") };
+        const settings = sanitizeSettings(JSON.parse(localStorage.getItem("ts_settings") || "{}"), DEFAULT_SETTINGS);
         let needsSave = false;
         const needsConsentMigration = localStorage.getItem(LOCAL_DIAGNOSTIC_CONSENT_VERSION_KEY) !== String(DIAGNOSTIC_CONSENT_VERSION);
         if (needsConsentMigration) {
-          // See the extension-storage migration above. Preserve all other local settings and data.
           settings.diagnosticMode = false;
           needsSave = true;
         }
@@ -59,13 +62,14 @@ export class TwitchShieldStorage {
   }
 
   public static async saveSettings(settings: ExtensionSettings): Promise<void> {
+    const clean = sanitizeSettings(settings, DEFAULT_SETTINGS);
     if (this.isExtensionStorage()) {
       await chrome.storage.local.set({
-        settings,
+        settings: clean,
         diagnosticConsentVersion: DIAGNOSTIC_CONSENT_VERSION
       });
     } else if (typeof localStorage !== "undefined") {
-      localStorage.setItem("ts_settings", JSON.stringify(settings));
+      localStorage.setItem("ts_settings", JSON.stringify(clean));
       localStorage.setItem(LOCAL_DIAGNOSTIC_CONSENT_VERSION_KEY, String(DIAGNOSTIC_CONSENT_VERSION));
     }
   }
@@ -115,7 +119,7 @@ export class TwitchShieldStorage {
   public static async getAdsBlocked(): Promise<number> {
     if (this.isExtensionStorage()) {
       const result = await chrome.storage.local.get("adsBlocked");
-      return typeof result.adsBlocked === "number" ? result.adsBlocked : 0;
+      return typeof result.adsBlocked === "number" && Number.isFinite(result.adsBlocked) ? result.adsBlocked : 0;
     }
     if (typeof localStorage !== "undefined") {
       const value = Number(localStorage.getItem("ts_ads_blocked"));
@@ -124,14 +128,18 @@ export class TwitchShieldStorage {
     return 0;
   }
 
-  public static async incrementAdsBlocked(): Promise<number> {
-    const next = (await this.getAdsBlocked()) + 1;
-    if (this.isExtensionStorage()) {
-      await chrome.storage.local.set({ adsBlocked: next });
-    } else if (typeof localStorage !== "undefined") {
-      localStorage.setItem("ts_ads_blocked", String(next));
-    }
-    return next;
+  public static incrementAdsBlocked(): Promise<number> {
+    const task = counterQueue.then(async () => {
+      const next = (await this.getAdsBlocked()) + 1;
+      if (this.isExtensionStorage()) {
+        await chrome.storage.local.set({ adsBlocked: next });
+      } else if (typeof localStorage !== "undefined") {
+        localStorage.setItem("ts_ads_blocked", String(next));
+      }
+      return next;
+    });
+    counterQueue = task.catch(() => 0);
+    return task;
   }
 
   public static async clearDiagnostics(): Promise<void> {

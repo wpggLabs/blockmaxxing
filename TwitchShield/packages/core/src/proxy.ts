@@ -1,6 +1,5 @@
 /**
- * Accept only HTTPS proxy endpoints. Even localhost HTTP is rejected because the
- * proxy engine is a web-accessible resource that a Twitch page can try to inject.
+ * Accept only HTTPS proxy endpoints without credentials, query strings, or fragments.
  */
 export function isAllowedProxyUrl(value: string): boolean {
   if (typeof value !== "string") return false;
@@ -14,4 +13,9 @@ export function isAllowedProxyUrl(value: string): boolean {
   } catch {
     return false;
   }
+}
+
+export function normalizeProxyUrl(value: string): string | null {
+  if (!isAllowedProxyUrl(value)) return null;
+  return value.trim().replace(/\/+$/, "");
 }

@@ -1,8 +1,11 @@
 import { TwitchShieldStorage } from "../../packages/core/src/storage.js";
 import { isObservationDisabled } from "../../packages/core/src/observation.js";
-import { isAllowedProxyUrl } from "../../packages/core/src/proxy.js";
+import { MuteController } from "../../packages/core/src/mute-controller.js";
+import { RecoveryHealthMonitor } from "../../packages/core/src/recovery-health.js";
+import { parseTwitchRoute } from "../../packages/core/src/routes.js";
 import {
   BrowserTarget,
+  DEFAULT_SETTINGS,
   DiagnosticEventInput,
   DiagnosticEventType,
   ExtensionSettings,
@@ -11,48 +14,41 @@ import {
 
 declare const __BROWSER_TARGET__: BrowserTarget;
 
-let settings: ExtensionSettings;
+const UI_CHANGED_THROTTLE_MS = 10_000;
+
+let settings: ExtensionSettings = { ...DEFAULT_SETTINGS };
+let settingsLoaded = false;
 let pageCategory: PageCategory = "unknown";
 let channel: string | undefined;
+let isClipEditor = false;
 let observedVideo: HTMLVideoElement | null = null;
 let stalledAt: number | null = null;
 let playerFound = false;
 let mutationTimer: number | undefined;
-let engineInjected = false;
+let lastUiChangedAt = 0;
+let observerAttached = false;
+let engineRequested = false;
+let overlayEl: HTMLDivElement | null = null;
+let overlayTimer: number | undefined;
 
-function injectAdBlockEngine(): void {
-  if (engineInjected) return;
-  engineInjected = true;
-  try {
-    const useProxy = settings.proxyEnabled && isAllowedProxyUrl(settings.proxyUrl);
-    const src = useProxy
-      ? `${chrome.runtime.getURL("proxy-engine.js")}?proxy=${encodeURIComponent(settings.proxyUrl)}`
-      : chrome.runtime.getURL("vendor/twitch-adblock-engine.js");
-    const script = document.createElement("script");
-    script.src = src;
-    script.type = "text/javascript";
-    script.dataset.twitchshield = "engine";
-    (document.head || document.documentElement).appendChild(script);
-    script.addEventListener("load", () => script.remove());
-  } catch {
-    // Injection is best-effort; the page still works without it.
-  }
-}
+const muteController = new MuteController(4000);
+const healthMonitor = new RecoveryHealthMonitor({
+  maxEventsPerWindow: 6,
+  windowMs: 60_000,
+  cooldownMs: 30_000
+});
 
 function derivePageContext(): void {
-  const parts = location.pathname.split("/").filter(Boolean);
-  pageCategory = location.hostname === "clips.twitch.tv"
-    ? "clip"
-    : parts[0] === "videos" || parts[1] === "videos"
-      ? "VOD"
-      : parts.length === 1
-        ? "live"
-        : "unknown";
-  channel = pageCategory === "live" && /^[a-z0-9_]{1,25}$/i.test(parts[0] || "")
-    ? parts[0].toLowerCase()
-    : pageCategory === "VOD" && parts[1] === "videos" && /^[a-z0-9_]{1,25}$/i.test(parts[0])
-      ? parts[0].toLowerCase()
-      : undefined;
+  const prevChannel = channel;
+  const route = parseTwitchRoute(location.hostname, location.pathname);
+  pageCategory = route.pageCategory;
+  channel = route.channel;
+  isClipEditor = route.isClipEditor;
+  if (prevChannel !== channel) {
+    // Release any active temporary mute and reset loop budgets when navigating channels.
+    muteController.restoreAndClear();
+    healthMonitor.reset();
+  }
 }
 
 function record(eventType: DiagnosticEventType, status: string, duration?: number): void {
@@ -69,12 +65,29 @@ function record(eventType: DiagnosticEventType, status: string, duration?: numbe
 }
 
 function blockingDisabled(): boolean {
-  return isObservationDisabled(settings, channel);
+  return !settingsLoaded || isObservationDisabled(settings, channel);
+}
+
+function requestEngineInjection(): void {
+  if (engineRequested || isClipEditor) return;
+  engineRequested = true;
+  chrome.runtime.sendMessage({ action: "requestEngineInjection" }).catch(() => {
+    engineRequested = false;
+  });
+}
+
+function onVolumeChange(): void {
+  muteController.onUserVolumeChange();
 }
 
 function bindVideo(video: HTMLVideoElement): void {
   if (video === observedVideo) return;
+  if (observedVideo) {
+    observedVideo.removeEventListener("volumechange", onVolumeChange);
+  }
   observedVideo = video;
+  muteController.bind(video);
+  video.addEventListener("volumechange", onVolumeChange);
   playerFound = true;
   record("player_found", "HTML video player found.");
   video.addEventListener("playing", () => {
@@ -96,35 +109,36 @@ function bindVideo(video: HTMLVideoElement): void {
 }
 
 function inspectPage(): void {
-  if (blockingDisabled()) return;
+  if (blockingDisabled() || isClipEditor) return;
   const video = document.querySelector("video");
   if (video instanceof HTMLVideoElement) bindVideo(video);
 
   if (playerFound) {
     window.clearTimeout(mutationTimer);
-    mutationTimer = window.setTimeout(() => record("player_ui_changed", "Player UI structure changed."), 500);
+    mutationTimer = window.setTimeout(() => {
+      const now = Date.now();
+      if (now - lastUiChangedAt >= UI_CHANGED_THROTTLE_MS) {
+        lastUiChangedAt = now;
+        record("player_ui_changed", "Player UI structure changed.");
+      }
+    }, 500);
   }
 }
 
-let muteRestoreTimer: number | undefined;
-
-function muteThroughAd(): void {
-  if (!settings.muteDuringAds || !observedVideo) return;
-  const previouslyMuted = observedVideo.muted;
-  observedVideo.muted = true;
-  window.clearTimeout(muteRestoreTimer);
-  muteRestoreTimer = window.setTimeout(() => {
-    if (observedVideo && !previouslyMuted) observedVideo.muted = false;
-  }, 4000);
+function ensureObserver(): void {
+  if (observerAttached || isClipEditor) return;
+  observerAttached = true;
+  let inspectScheduled: number | undefined;
+  new MutationObserver(() => {
+    window.clearTimeout(inspectScheduled);
+    inspectScheduled = window.setTimeout(inspectPage, 400);
+  }).observe(document.documentElement, { childList: true, subtree: true });
 }
-
-let overlayEl: HTMLDivElement | null = null;
-let overlayTimer: number | undefined;
 
 function showSkipOverlay(): void {
   if (!overlayEl) {
     overlayEl = document.createElement("div");
-    overlayEl.textContent = "🛡️ blockmaxxing — skipping ad…";
+    overlayEl.textContent = "🛡️ blockmaxxing — switching stream…";
     Object.assign(overlayEl.style, {
       position: "fixed", left: "50%", bottom: "84px", transform: "translateX(-50%)",
       zIndex: "2147483647", background: "rgba(15,16,21,0.92)", color: "#fff",
@@ -144,50 +158,69 @@ function showSkipOverlay(): void {
 /**
  * Fired by the page-world engine via `twitchshield:blocked`: the built-in engine reports player
  * reloads, while proxy mode reports successful proxied playlist fetches. These are indicative
- * engine signals, not per-ad counts, and any script on the page can dispatch the event.
+ * engine signals, not exact ad counts, and any script on the page can dispatch the event.
  */
 function onAdBlocked(): void {
-  // Twitch is a single-page app: re-read the route so a channel opened without a reload is judged
-  // by its own whitelist entry, and honor "paused" / "whitelisted" at event time, not only at page load.
   derivePageContext();
-  if (blockingDisabled()) return;
-  muteThroughAd();
+  if (blockingDisabled() || isClipEditor) return;
+
+  const decision = healthMonitor.recordEngineSignal();
+  if (!decision.allowSideEffects) {
+    record(
+      "recovery_candidate_detected",
+      `Engine signal burst throttled (${decision.recentEvents} events in 60s); skipping overlay/mute.`
+    );
+    return;
+  }
+
+  muteController.trigger(settings.muteDuringAds);
   showSkipOverlay();
-  chrome.runtime.sendMessage({ action: "adBlocked", browserTarget: __BROWSER_TARGET__, channel, pageCategory }).catch(() => undefined);
+  chrome.runtime.sendMessage({
+    action: "adBlocked",
+    browserTarget: __BROWSER_TARGET__,
+    channel,
+    pageCategory
+  }).catch(() => undefined);
 }
 
 async function start(): Promise<void> {
-  settings = await TwitchShieldStorage.getSettings();
   derivePageContext();
-
   window.addEventListener("twitchshield:blocked", onAdBlocked);
+  window.addEventListener("pagehide", () => muteController.restoreAndClear());
+
+  // Ask background to authorize and inject into MAIN world as early as possible (BM-06).
+  // Background independently reads storage, checks whitelist/enabled/proxy rules, and skips clip editors.
+  if (!isClipEditor) {
+    requestEngineInjection();
+  }
+
+  settings = await TwitchShieldStorage.getSettings();
+  settingsLoaded = true;
+  derivePageContext();
 
   if (blockingDisabled()) {
     if (channel) record("extension_disabled_on_channel", "Ad blocking disabled for this channel.");
     return;
   }
 
-  // Inject the stream-level ad-block engine. document.readyState is typically
-  // "loading" here (document_start), so this runs before the player initializes.
-  injectAdBlockEngine();
-  record("page_loaded", "TwitchShield active on this page.");
+  record("page_loaded", "blockmaxxing active on this page.");
   inspectPage();
-  // Debounce the observer: Twitch mutates the DOM constantly, but we only need to
-  // re-check for the player element occasionally, not on every mutation.
-  let inspectScheduled: number | undefined;
-  new MutationObserver(() => {
-    window.clearTimeout(inspectScheduled);
-    inspectScheduled = window.setTimeout(inspectPage, 400);
-  }).observe(document.documentElement, { childList: true, subtree: true });
+  ensureObserver();
 }
 
 chrome.runtime.onMessage.addListener((request) => {
-  if (request.action === "syncSettings") {
-    settings = request.settings;
+  if (request?.action === "syncSettings" && request.settings) {
+    settings = request.settings as ExtensionSettings;
+    settingsLoaded = true;
     derivePageContext();
-    if (!blockingDisabled()) {
-      injectAdBlockEngine();
+    if (blockingDisabled()) {
+      muteController.restoreAndClear();
+      return;
+    }
+    if (!isClipEditor) {
+      requestEngineInjection();
       inspectPage();
+      ensureObserver();
     }
   }
 });

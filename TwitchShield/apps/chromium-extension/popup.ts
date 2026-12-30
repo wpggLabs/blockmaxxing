@@ -1,4 +1,5 @@
 import { TwitchShieldStorage } from "../../packages/core/src/storage.js";
+import { parseTwitchChannelFromUrl } from "../../packages/core/src/routes.js";
 import { DEFAULT_SETTINGS, ExtensionSettings } from "../../packages/core/src/types.js";
 
 /**
@@ -6,7 +7,6 @@ import { DEFAULT_SETTINGS, ExtensionSettings } from "../../packages/core/src/typ
  *
  * Reflects the real extension state: whether ad blocking is enabled, the number of
  * indicative engine signals (not individual ads), and the current channel's whitelist status.
- * Every control reads and writes actual settings — nothing is hard-coded.
  */
 
 let settings: ExtensionSettings = { ...DEFAULT_SETTINGS };
@@ -38,6 +38,8 @@ async function initPopup(): Promise<void> {
 function updateUIState(): void {
   const on = settings.enabled;
   powerBtn.classList.toggle("active", on);
+  powerBtn.setAttribute("aria-pressed", String(on));
+  powerBtn.setAttribute("aria-label", on ? "Pause blocking" : "Enable blocking");
   statusLabel.textContent = on ? "Blocking Enabled" : "Blocking Paused";
   statusLabel.style.color = on ? "var(--accent-green)" : "var(--text-muted)";
   statusDesc.textContent = on
@@ -48,10 +50,12 @@ function updateUIState(): void {
     channelName.textContent = currentChannel;
     const excluded = settings.whitelist.includes(currentChannel);
     btnWhitelist.textContent = excluded ? "Re-enable on this channel" : "Whitelist this channel";
+    btnWhitelist.setAttribute("aria-pressed", String(excluded));
     btnWhitelist.disabled = false;
   } else {
     channelName.textContent = "—";
     btnWhitelist.textContent = "Open a channel to whitelist";
+    btnWhitelist.setAttribute("aria-pressed", "false");
     btnWhitelist.disabled = true;
   }
 }
@@ -60,7 +64,7 @@ async function togglePower(): Promise<void> {
   settings.enabled = !settings.enabled;
   updateUIState();
   await saveAndNotify();
-  showToast(settings.enabled ? "Blocking enabled" : "Blocking paused");
+  showToast(settings.enabled ? "Blocking enabled — reload open tabs to activate" : "Blocking paused — reload open tabs to stop engine");
 }
 
 async function toggleWhitelist(): Promise<void> {
@@ -87,7 +91,7 @@ function openOptions(): void {
 async function saveAndNotify(): Promise<void> {
   await TwitchShieldStorage.saveSettings(settings);
   void chrome.runtime.sendMessage({ action: "updateSettings", settings }, () => {
-    void chrome.runtime.lastError; // Background worker may be asleep; safe to ignore.
+    void chrome.runtime.lastError;
   });
 }
 
@@ -95,18 +99,7 @@ function resolveCurrentChannel(): Promise<void> {
   return new Promise((resolve) => {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       const url = tabs[0]?.url;
-      if (!url) return resolve();
-      try {
-        const parsed = new URL(url);
-        if (!parsed.hostname.endsWith("twitch.tv")) return resolve();
-        const parts = parsed.pathname.split("/").filter(Boolean);
-        const reserved = ["directory", "videos", "u", "search", "moderator", "settings", "subscriptions"];
-        if (parts.length === 1 && !reserved.includes(parts[0]) && /^[a-z0-9_]{1,25}$/i.test(parts[0])) {
-          currentChannel = parts[0].toLowerCase();
-        }
-      } catch {
-        // Not a parseable URL; leave channel unresolved.
-      }
+      currentChannel = url ? parseTwitchChannelFromUrl(url) : null;
       resolve();
     });
   });
@@ -119,7 +112,11 @@ async function loadStats(): Promise<void> {
   ]);
   blockedCount.textContent = String(engineSignals);
 
-  logCountLabel.textContent = settings.diagnosticMode ? `${diagnostics.length} events` : "Diagnostics off";
+  logCountLabel.textContent = settings.diagnosticMode
+    ? `${diagnostics.length} events`
+    : diagnostics.length > 0
+      ? `Diagnostics off (${diagnostics.length} saved)`
+      : "Diagnostics off";
   logStream.replaceChildren();
   if (diagnostics.length === 0) {
     const empty = document.createElement("div");
@@ -157,7 +154,7 @@ function showToast(message: string): void {
   statusToast.textContent = message;
   statusToast.classList.add("visible");
   window.clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => statusToast.classList.remove("visible"), 2600);
+  toastTimer = window.setTimeout(() => statusToast.classList.remove("visible"), 3000);
 }
 
 window.addEventListener("DOMContentLoaded", () => void initPopup());

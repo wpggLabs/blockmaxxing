@@ -18,7 +18,8 @@ const completed = new Promise((resolveDone, reject) => {
   archive.on("error", reject);
 });
 archive.pipe(output);
-archive.directory(resolve(`build/${target}`), false);
+// Fixed timestamp ensures byte-identical ZIP checksums across reproducible builds (BM-19).
+archive.directory(resolve(`build/${target}`), false, { date: new Date("2026-01-01T00:00:00.000Z") });
 await archive.finalize();
 await completed;
 console.log(`Packaged ${target}: ${destination}`);

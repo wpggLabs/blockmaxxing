@@ -5,6 +5,7 @@
   "description": "Attempts local Twitch stream-level ad blocking. Optional diagnostics off by default. No developer backend or telemetry.",
   "permissions": [
     "activeTab",
+    "scripting",
     "storage"
   ],
   "host_permissions": [
@@ -38,17 +39,6 @@
     "page": "options.html",
     "open_in_tab": true
   },
-  "web_accessible_resources": [
-    {
-      "resources": [
-        "vendor/twitch-adblock-engine.js",
-        "proxy-engine.js"
-      ],
-      "matches": [
-        "*://*.twitch.tv/*"
-      ]
-    }
-  ],
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",

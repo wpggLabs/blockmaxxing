@@ -90,7 +90,7 @@ npm run pack:firefox    # -> artifacts/blockmaxxing-firefox.zip
 
 | Layer | Responsibility |
 | --- | --- |
-| `vendor/twitch-adblock-engine.js` | The ad-block engine — hooks the Twitch player's HLS worker, detects stitched ad segments, and swaps to a clean backup stream. Vendored from [TwitchAdSolutions](https://github.com/pixeltris/TwitchAdSolutions) (video-swap-new), MIT-licensed. |
+| `vendor/twitch-adblock-engine.js` | The ad-block engine — hooks the Twitch player's HLS worker, detects stitched ad segments, and swaps to a clean backup stream. Vendored from the MIT-licensed maintained fork [`ryanbr/TwitchAdSolutions`](https://github.com/ryanbr/TwitchAdSolutions) (pinned commit SHA + SHA-256 in [`TwitchShield/docs/engine-provenance.json`](TwitchShield/docs/engine-provenance.json); original `pixeltris/TwitchAdSolutions` archived 2026-03-05). |
 | `content.ts` | Injects the selected engine at `document_start` when enabled and not whitelisted; reports best-effort page-world engine signals. |
 | `background.ts` | Persists settings + indicative engine-signal counts and fans setting changes out to open tabs. |
 | `packages/core` | Shared, framework-free logic (settings, storage, privacy rules) used by both browser targets. |
@@ -113,19 +113,17 @@ CI runs the full suite on every push and pull request.
 
 ## Engine updates & releases
 
-The weekly updater is configured for Mondays, but GitHub currently marks it
-`disabled_inactivity`; its last successful run was 5 October 2026. Until it is re-enabled,
-refresh the engine manually with `npm run update:engine` and review the resulting diff.
+The upstream engine watcher ([`update-engine.yml`](.github/workflows/update-engine.yml)) runs read-only
+on the 1st and 15th of each month against `ryanbr/TwitchAdSolutions` (never auto-commits or
+auto-merges unreviewed JS). When a new commit passes `scripts/engine-adapter.mjs` contract checks,
+it opens a tracking issue with the exact commit SHA and LF SHA-256.
 
-When enabled, the [Update ad-block engine](.github/workflows/update-engine.yml) workflow
-   refreshes the vendored engine from upstream, bumps the patch version, runs the full
-   suite, and — if anything changed — **opens a PR**.
-1. You **review and merge** that PR.
-2. On the resulting push to `main`, the [Release](.github/workflows/release.yml) workflow sees the new version,
-   builds and validates, and **publishes a GitHub release** with
-   `blockmaxxing-chromium.zip` and `blockmaxxing-firefox.zip` attached.
-3. You **download those two zips** from the release and upload them to the Chrome Web
-   Store and Firefox AMO (see [docs/SUBMISSION.md](docs/SUBMISSION.md)).
+1. Review the upstream diff on a feature branch, apply with `node scripts/update-engine.mjs --commit <40-hex-sha> --strategy video-swap-new`, and run the full test suite plus live ad verification.
+2. Push the version bump via PR and merge to `main`.
+3. Push an explicit tag `vX.Y.Z` (or run `workflow_dispatch`) to trigger [Release](.github/workflows/release.yml), which validates, builds deterministic archives + `SHA256SUMS.txt`, and publishes a GitHub release (merging to `main` alone never auto-releases).
+4. Upload the verified zips to Chrome Web Store and Firefox AMO (see [docs/SUBMISSION.md](docs/SUBMISSION.md)).
+
+To check upstream freshness manually without modifying files: `node scripts/update-engine.mjs --check --strategy video-swap-new`.
 
 For a manual release, bump the version, update the changelog, inspect the complete diff (including
 new files), run the checks below, and stage all intended files. A version change pushed to `main`

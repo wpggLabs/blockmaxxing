@@ -55,9 +55,10 @@ npm run test:firefox:lint
    - **Category:** Productivity (or Tools).
    - **Description:** Explain that it attempts local stream-level ad blocking; effectiveness depends on Twitch's current delivery. Do **not** over-promise ("100% / guaranteed") — reviewers penalize unverifiable claims.
    - **Privacy practices:** The extension developer does not collect user data. Diagnostics are off by default and local. If a user configures a proxy, its operator may receive matching playlist requests and connection metadata, including the user's IP address. Justify permissions:
-     - `storage` — save settings and the local diagnostic log.
-     - `activeTab` — read the current tab's URL to identify the channel for whitelisting.
-     - `host_permissions: *://*.twitch.tv/*` — run the ad-block engine on Twitch only.
+     - `storage` — save settings, whitelist, indicative counters, and the optional local diagnostic log.
+     - `activeTab` — read the current tab's URL in the popup to identify the channel for whitelisting.
+     - `scripting` — inject the bundled engine (or user-authorized HTTPS proxy function) into Twitch's main world from the background service worker, eliminating exposed `web_accessible_resources`.
+     - `host_permissions: *://*.twitch.tv/*` — run on Twitch only.
 4. Submit for review. Review typically takes a few hours to a few days.
 
 **Common rejection reasons to avoid**
@@ -74,15 +75,13 @@ npm run test:firefox:lint
 
 1. Create an account at <https://addons.mozilla.org/developers/>.
 2. The Firefox manifest includes `browser_specific_settings.gecko.id`
-   (`blockmaxxing@local.extension`) and `strict_min_version: "113.0"`. It omits
-   `data_collection_permissions`; current `web-ext lint` reports a **notice**, not an error or
-   warning, that the property will be required in the future. Mozilla defines this declaration
-   for data transmitted outside the add-on or local browser. Because the optional proxy sends
-   playlist requests and channel information to a server the user chooses, review the current AMO
-   data-use requirements and the appropriate declaration before submitting; do not make an
-   unqualified "no data transmission" claim. Mozilla's current developer docs also say Firefox
-   115 ESR or Firefox 128 (non-ESR) is the minimum capable of receiving add-on updates, so confirm
-   whether retaining `113.0` as the listed minimum is useful for this release.
+   (`blockmaxxing@local.extension`), `strict_min_version: "140.0"`, and
+   `data_collection_permissions: { required: ["none"], optional: ["websiteActivity"] }`.
+   This preserves the existing AMO update path while complying with Mozilla's built-in consent
+   requirement (mandatory for new extensions created after 2025-11-03; AMO listing was created
+   2026-07-04). Optional `websiteActivity` consent is requested only when the user enables proxy
+   mode and can be revoked anytime in `about:addons`. `npm run test:firefox:lint` passes with
+   0 errors, 0 warnings, and 0 notices.
 
 **Publish (listed)**
 

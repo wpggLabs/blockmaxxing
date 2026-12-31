@@ -27,7 +27,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: publish-stores-${{ inputs.tag }}
+  group: publish-stores
   cancel-in-progress: false
 
 jobs:
@@ -43,11 +43,45 @@ jobs:
         with:
           node-version: 20
 
-      - name: Validate tag, version, and CI status
+      - name: Validate store credentials configuration
+        env:
+          INPUT_TARGET: ${{ inputs.target }}
+          CWS_WIF_PROVIDER: ${{ vars.CWS_WIF_PROVIDER }}
+          CWS_SERVICE_ACCOUNT: ${{ vars.CWS_SERVICE_ACCOUNT }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          set -euo pipefail
+          MISSING=0
+          if [ "$INPUT_TARGET" = "both" ] || [ "$INPUT_TARGET" = "chromium" ]; then
+            for NAME in CWS_WIF_PROVIDER CWS_SERVICE_ACCOUNT CWS_PUBLISHER_ID CWS_EXTENSION_ID; do
+              if [ -z "${!NAME:-}" ]; then
+                echo "Missing required repository variable: $NAME" >&2
+                MISSING=1
+              fi
+            done
+          fi
+          if [ "$INPUT_TARGET" = "both" ] || [ "$INPUT_TARGET" = "firefox" ]; then
+            for NAME in AMO_JWT_ISSUER AMO_JWT_SECRET; do
+              if [ -z "${!NAME:-}" ]; then
+                echo "Missing required store-release environment secret: $NAME" >&2
+                MISSING=1
+              fi
+            done
+          fi
+          if [ "$MISSING" -ne 0 ]; then
+            exit 1
+          fi
+
+      - name: Validate tag, release state, version, and trusted workflow runs
         env:
           GH_TOKEN: ${{ github.token }}
           INPUT_TAG: ${{ inputs.tag }}
+          REPO: ${{ github.repository }}
         run: |
+          set -euo pipefail
           if ! echo "$INPUT_TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
             echo "Tag must match vX.Y.Z" >&2
             exit 1
@@ -58,9 +92,26 @@ jobs:
             exit 1
           fi
           HEAD_SHA=$(git rev-parse HEAD)
+          COMPARE_STATUS=$(gh api "repos/${REPO}/compare/main...${HEAD_SHA}" --jq '.status')
+          if [ "$COMPARE_STATUS" != "behind" ] && [ "$COMPARE_STATUS" != "identical" ]; then
+            echo "Tag commit $HEAD_SHA is not reachable from protected main (compare status=$COMPARE_STATUS)" >&2
+            exit 1
+          fi
+          REL_JSON=$(gh release view "$INPUT_TAG" --json tagName,isDraft,isPrerelease)
+          REL_JSON="$REL_JSON" node -e '
+            const r = JSON.parse(process.env.REL_JSON);
+            if (r.tagName !== process.env.INPUT_TAG) throw new Error(`Release tag mismatch: ${r.tagName}`);
+            if (r.isDraft) throw new Error("Release is still a draft");
+            if (r.isPrerelease) throw new Error("Release is marked as prerelease");
+          '
           CI_OK=$(gh run list --workflow ci.yml --commit "$HEAD_SHA" --status completed --json conclusion --jq 'map(select(.conclusion == "success")) | length')
           if [ "${CI_OK:-0}" -lt 1 ]; then
             echo "No passing CI run found for commit $HEAD_SHA" >&2
+            exit 1
+          fi
+          REL_OK=$(gh run list --workflow release.yml --commit "$HEAD_SHA" --status completed --json conclusion --jq 'map(select(.conclusion == "success")) | length')
+          if [ "${REL_OK:-0}" -lt 1 ]; then
+            echo "No passing release.yml run found for commit $HEAD_SHA" >&2
             exit 1
           fi
 
@@ -69,10 +120,36 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           INPUT_TAG: ${{ inputs.tag }}
         run: |
+          set -euo pipefail
           mkdir -p artifacts
           gh release download "$INPUT_TAG" --dir artifacts --clobber
           # SHA256SUMS.txt references artifacts/blockmaxxing-*.zip
+          grep -Eq '  artifacts/blockmaxxing-chromium\.zip$' artifacts/SHA256SUMS.txt
+          grep -Eq '  artifacts/blockmaxxing-firefox\.zip$' artifacts/SHA256SUMS.txt
           sha256sum -c artifacts/SHA256SUMS.txt
+          python3 - <<'PY'
+          import json, os, zipfile
+
+          expected_ver = os.environ["INPUT_TAG"].lstrip("v")
+          checks = [
+              ("artifacts/blockmaxxing-chromium.zip", None),
+              ("artifacts/blockmaxxing-firefox.zip", "blockmaxxing@local.extension"),
+          ]
+          for path, expected_gecko_id in checks:
+              with zipfile.ZipFile(path) as zf:
+                  manifest = json.loads(zf.read("manifest.json").decode("utf-8"))
+              if manifest.get("manifest_version") != 3:
+                  raise SystemExit(f"{path}: expected manifest_version 3, got {manifest.get('manifest_version')}")
+              if manifest.get("version") != expected_ver:
+                  raise SystemExit(f"{path}: manifest version {manifest.get('version')} != {expected_ver}")
+              if "web_accessible_resources" in manifest:
+                  raise SystemExit(f"{path}: unexpected web_accessible_resources present")
+              if expected_gecko_id is not None:
+                  actual_id = manifest.get("browser_specific_settings", {}).get("gecko", {}).get("id")
+                  if actual_id != expected_gecko_id:
+                      raise SystemExit(f"{path}: gecko id {actual_id!r} != {expected_gecko_id!r}")
+              print(f"Verified {path}: MV3 v{expected_ver}" + (f" ({expected_gecko_id})" if expected_gecko_id else ""))
+          PY
 
       - name: Build reproducible Firefox source archive
         env:
@@ -107,7 +184,7 @@ jobs:
 
       - name: Authenticate to Google Cloud (keyless WIF)
         id: gcp-auth
-        if: (inputs.target == 'both' || inputs.target == 'chromium') && vars.CWS_WIF_PROVIDER != '' && vars.CWS_SERVICE_ACCOUNT != '' && vars.CWS_PUBLISHER_ID != ''
+        if: inputs.target == 'both' || inputs.target == 'chromium'
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           workload_identity_provider: ${{ vars.CWS_WIF_PROVIDER }}
